@@ -111,12 +111,12 @@ A valid signature establishes integrity and origin for the signed record. It doe
 ## Reproduce the published benchmark numbers
 
 ```bash
-npx -y -p @xyntherium/verify-core@2.0.0 -p @xyntherium/verify-bench@1.1.1 verify-bench-reproduce
+npx -y -p @xyntherium/verify-core@2.0.0 -p @xyntherium/verify-bench@1.1.2 verify-bench-reproduce
 ```
 
-This reruns rules 13.2.0 on all 2,040 items (no model, no key, a few seconds) and checks every prediction against the published run files: each rules version's run is in [`packages/verify-bench/results`](packages/verify-bench/results), labeled by version. Method: https://xyntherium.com/verify/benchmark/method.
+This reruns rules 13.2.0 on all 2,040 items (no model, no key, a few seconds) and checks every prediction against the published run files: each rules version's run is in [`packages/verify-bench/results`](packages/verify-bench/results), labeled by version. The held-out split has been scored once per rules version since 1.0.0, so the figures it prints for 13.2.0 are a regression check, not a held-out result. Method: https://xyntherium.com/verify/benchmark/method.
 
-Those 2,040 items have been scored once per rules version, so they are no longer untouched. On 300 fresh answers scored once, code-only Verify let through 8 of 220 flawed answers (3.6%). AI judges, RAGAS and other checkers ran on the same answers. Every result, including where Verify loses: https://xyntherium.com/verify/benchmark/compare.
+Those 2,040 items have been scored once per rules version, so they are no longer untouched. On a blind test of 300 new answers (fresh set 1, 2026-10-19), Verify’s code-only rules 2.1.0 let through 8 of 220 flawed answers; AI judges let through 52 to 75 of the same 220. After fixing those 8, rules 13.2.0 allow 0 of 220 on the same set (fresh set 1, run again 2026-12-21): a regression check, not a new test. RAGAS and other checkers ran on the same answers too. Every result, including where Verify loses: https://xyntherium.com/verify/benchmark/compare.
 
 ## Releases
 

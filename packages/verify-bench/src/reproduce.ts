@@ -61,6 +61,7 @@ export async function reproduce(log: (s: string) => void = console.log): Promise
   const h = scoreMethod('code_only', items, predictions).by_split.heldout!;
   log(`verify-bench v1.1 · rules ${RULES_VERSION} · code only · ${items.length.toLocaleString('en-US')} items (${heldout.length} held-out)`);
   for (const k of KEYS) log(`  ${LABEL[k]}: ${fmt(h[k] as Rate)}`);
+  log('  The held-out split has been scored once per rules version since 1.0.0, so these figures are a regression check, not a held-out result.');
 
   const mine = new Map(predictions.map((p) => [p.item_id, p]));
   let ok = false;
