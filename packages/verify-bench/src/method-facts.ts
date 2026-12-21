@@ -25,9 +25,9 @@ export const HELDOUT_V11_FACTS = {
 
 /** The one-command reproduction, and whether its packages are on npm yet. */
 export const REPRODUCE = {
-  command: 'npx -y -p @xyntherium/verify-core@1.1.0 -p @xyntherium/verify-bench@1.1.0 verify-bench-reproduce',
+  command: 'npx -y -p @xyntherium/verify-core@2.0.0 -p @xyntherium/verify-bench@1.1.2 verify-bench-reproduce',
   published: false,
 } as const;
 
 /** The public repository (verify-gate) and whether it is up yet. */
-export const REPO = { url: 'https://github.com/augustbrookz/verify-gate', live: false } as const;
+export const REPO = { url: 'https://github.com/augustbrookz/verify-gate', live: true } as const;
