@@ -1,6 +1,6 @@
 {
   "name": "@xyntherium/verify-core",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Deterministic core of Xyntherium Verify: span matching, qualifier rules, numeric and date checks, verdict and release rules, evidence ledger. No network, no secrets, no dependencies.",
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "scripts": {

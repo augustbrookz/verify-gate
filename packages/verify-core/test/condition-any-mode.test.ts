@@ -1,5 +1,5 @@
 /**
- * Rules 6.1.0 (live) / 6.2.0 (next), from Daniel Twum's review ("Condition Dropped → Strict
+ * Rules 6.1.0 (live) / 6.2.0 (next), from a design partner's review ("Condition Dropped → Strict
  * REVISE / Fast SEND"): a dropped condition never produces allow/SEND, in any mode.
  *
  *   - A restriction stated as its own sentence or list items right after the supporting sentence

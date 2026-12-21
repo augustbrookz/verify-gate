@@ -24,7 +24,7 @@ const cost = { provider: 'fake', model: 'fake', calls: 1, input_tokens: 0, outpu
 /** A judge that supports every claim, quoting the passage named. */
 const supports = (quote: string, source = 'doc'): Adjudicator => async () =>
   ({ ok: true, model: 'fake', prompt_version: 'test', cost, adjudication: { verdict: 'supported', reason: 'fake', evidence: [{ source_id: source, quote, role: 'supports' }], source_qualifiers: [], conflict_type: 'none', unverifiable_reason: 'none', arithmetic: null } }) as never;
-/** A judge that says the claim is not in the sources and quotes nothing: Daniel Twum's V07 shape. */
+/** A judge that says the claim is not in the sources and quotes nothing: a design partner's V07 shape. */
 const absent: Adjudicator = async () =>
   ({ ok: true, model: 'fake', prompt_version: 'test', cost, adjudication: { verdict: 'unsupported', reason: 'not in the sources', evidence: [], source_qualifiers: [], conflict_type: 'none', unverifiable_reason: 'none', arithmetic: null } }) as never;
 const whole: Extractor = async ({ answer }) => ({ ok: true, candidates: [{ text: answer, answer_quote: answer, claim_type: 'factual', material: true }] as never, cost: [], model: 'x', prompt_version: 'x' });

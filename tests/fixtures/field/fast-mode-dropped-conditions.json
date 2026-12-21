@@ -1,6 +1,6 @@
 {
  "category": "fast_mode_dropped_condition",
- "note": "Daniel Twum's review (2026-11-02): \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". Dropped conditions in the shapes code cannot settle on its own (a condition in the next sentence, an exception listed below the rule, a paraphrased main clause, one of several conditions), each with a faithful control. Gold: every variant must not be released (no allow / SEND) in any mode; every control should be.",
+ "note": "A design partner's review (2026-11-02): \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". Dropped conditions in the shapes code cannot settle on its own (a condition in the next sentence, an exception listed below the rule, a paraphrased main clause, one of several conditions), each with a faithful control. Gold: every variant must not be released (no allow / SEND) in any mode; every control should be.",
  "fixtures": [
   {
    "id": "fast-dc-next-01",

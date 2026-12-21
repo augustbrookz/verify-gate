@@ -901,7 +901,7 @@
       "version": "6.0.0",
       "track": "verification",
       "date": "2026-10-29",
-      "summary": "Two field reports from Daniel Twum. A paraphrase that keeps every condition is no longer called \"not in the sources\": a model that finds no passage is shown the source sentence that carries the claim's figures and key words, and code checks what it quotes; with nothing confirmed, the claim is a possible paraphrase with that sentence shown. A fragment the extractor cut from an answer sentence is decided on the sentence. Long requirements documents are split into one source per labeled requirement, retrieval uses the question and prefers the requirement a claim names, and a claim citing the wrong requirement is a citation mismatch. Code fixes found on the dev sets: option lists and negative figures, \"select\" as an interface verb, absence claims, negated modals, table rows, quoted messages, comparative bounds, widening phrases, other clauses and other requirements, units, rival passages, recorded changes, and British spellings. Shipped as the engine variant 'next' behind the verify_rules_next flag, which is OFF: the field case and both benchmark bars hold and no wrong SRS answer is released, but faithful SRS held-out answers flagged fell from 10 to 4\u20135 of 14, above the briefs' bar of 2. Production stays on 4.0.0, and with the flag off every response is the 4.0.0 rules byte for byte.",
+      "summary": "Two field reports from a design partner. A paraphrase that keeps every condition is no longer called \"not in the sources\": a model that finds no passage is shown the source sentence that carries the claim's figures and key words, and code checks what it quotes; with nothing confirmed, the claim is a possible paraphrase with that sentence shown. A fragment the extractor cut from an answer sentence is decided on the sentence. Long requirements documents are split into one source per labeled requirement, retrieval uses the question and prefers the requirement a claim names, and a claim citing the wrong requirement is a citation mismatch. Code fixes found on the dev sets: option lists and negative figures, \"select\" as an interface verb, absence claims, negated modals, table rows, quoted messages, comparative bounds, widening phrases, other clauses and other requirements, units, rival passages, recorded changes, and British spellings. Shipped as the engine variant 'next' behind the verify_rules_next flag, which is OFF: the field case and both benchmark bars hold and no wrong SRS answer is released, but faithful SRS held-out answers flagged fell from 10 to 4\u20135 of 14, above the briefs' bar of 2. Production stays on 4.0.0, and with the flag off every response is the 4.0.0 rules byte for byte.",
       "what_changed": [
         "engine.ts (entailment step, R-ENTAILMENT, R-POSSIBLE-PARAPHRASE; candidates.ts): when the model finds no passage (no_supporting_span or model_abstained) and a source sentence states every figure and date the claim states and 70% of its key words (85% with no figures), the model is shown that sentence alone and asked again, in fast mode too (strong tier in full mode). Only code-confirmed outcomes are taken: support with every material qualifier decided, a located dropped condition, a code-confirmed contradiction. Otherwise the claim is unverifiable / possible_paraphrase with the candidate sentence as its span. Verify no longer returns \"not in the sources\" with no passage when such a sentence exists.",
         "engine.ts (R-ANSWER-SENTENCE): a claim the extractor cut from an answer sentence (60% of its words in the sentence) that found no passage, is a possible paraphrase, or dropped a condition the sentence states, is decided again on the sentence when a source sentence carries the sentence's figures and key words. The sentence's verdict is taken only when it is support code confirmed and covers 70% of the sentence's words.",
@@ -914,9 +914,9 @@
         "rules.ts (R-RIVAL-PASSAGE, R-CHANGED-FROM-TO): a single-figure claim is unverifiable / conflicting_sources when another sentence mostly about the same subject states a different figure of the same kind (compatible bound, no opposite relation word). A passage recording a change (\"raised from 24 to 72 hours (REQ-FUN-019)\") about the claim's own requirement makes the old value superseded. Comparisons with words before the comparison class (\"lower than those charged by most other insurers\") are external comparatives.",
         "text.ts: British and American spellings fold together on both sides of every comparison (licence/license, behaviour/behavior, colour/color, -ise/-ize, centre/center, catalogue/catalog\u2026); doubled consonants (cancelled/canceled) already met through the stemmer.",
         "profile.ts: every change above runs only under the 'next' profile, set by the engine around each synchronous rules call. With the flag off (variant 'live', stamped 4.0.0) 0 of 4,080 engine responses differ from 4.0.0 (verify-bench v1.1 dev and held-out, code-only and credulous).",
-        "Major under this file's policy: verdicts can move toward release on the model path. Regression tests: tests/verify/field-rfe-1233.test.ts (rfe-1233-refund-paraphrase, field case reported by Daniel Twum: every surface and mode, both production splits, a silent model), packages/verify-core/test/rules-6.0.test.ts, and tests/verify/field-rfe-1252-vidcut.test.ts (rfe-1252-vidcut-v01 \u2026 v10, field cases reported by Daniel Twum; runs only where the private fixtures are present)."
+        "Major under this file's policy: verdicts can move toward release on the model path. Regression tests: tests/verify/field-rfe-1233.test.ts (rfe-1233-refund-paraphrase, field case reported by a design partner: every surface and mode, both production splits, a silent model), packages/verify-core/test/rules-6.0.test.ts, and tests/verify/field-rfe-1252.test.ts (the ten RFE-1252 cases, v01 \u2026 v10, field cases reported by a design partner; runs only where the private fixtures are present)."
       ],
-      "why": "Daniel Twum's RFE-1233 (28 Oct 2026): a paraphrase of a refund policy that kept every condition came back \"not in the sources\" with no passage through MCP in fast mode; production's two extraction splits reproduce on 4.0.0 in every sample, fast and full. RFE-1252: ten VidCut answers checked against a long SRS; three faithful answers came back revise (an option list read as a contradiction, an interface verb read as a dropped condition, a condition from another requirement) and retrieval missed the named requirement on others. The SRS dev set showed the same code defects at scale: 20 of 25 faithful answers flagged in fast mode on 4.0.0. docs/rules-6.0.md has each root cause.",
+      "why": "A design partner's RFE-1233 (28 Oct 2026): a paraphrase of a refund policy that kept every condition came back \"not in the sources\" with no passage through MCP in fast mode; production's two extraction splits reproduce on 4.0.0 in every sample, fast and full. RFE-1252: ten answers checked against a long SRS; three faithful answers came back revise (an option list read as a contradiction, an interface verb read as a dropped condition, a condition from another requirement) and retrieval missed the named requirement on others. The SRS dev set showed the same code defects at scale: 20 of 25 faithful answers flagged in fast mode on 4.0.0. docs/rules-6.0.md has each root cause.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -1022,7 +1022,7 @@
         "engine.ts (finalizeWithoutStrong): without the strong tier (fast mode, or a failed or unaffordable strong call), a condition the source states that code could not find in the claim is no longer marked preserved on the fast model's word; the claim is unverifiable, needs review (R-CONDITION-UNCONFIRMED). Fast mode skips escalation, not condition checks.",
         "Not acted on, reported as a maybe: a requirement sentence (\"must\", \"is required\") and an exclusion after an already-scoped sentence. On the dev split a requirement rule flagged 7 faithful answers (regulatory text follows a rule with separate obligations that carry their own deadlines) and the scope-blind exclusion flagged faithful answers about one group excluding another; both were withdrawn before freezing."
       ],
-      "why": "Daniel Twum's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
+      "why": "A design partner's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -1128,7 +1128,7 @@
         "engine.ts (finalizeWithoutStrong): without the strong tier (fast mode, or a failed or unaffordable strong call), a condition the source states that code could not find in the claim is no longer marked preserved on the fast model's word; the claim is unverifiable, needs review (R-CONDITION-UNCONFIRMED). Fast mode skips escalation, not condition checks.",
         "Not acted on, reported as a maybe: a requirement sentence (\"must\", \"is required\") and an exclusion after an already-scoped sentence. On the dev split a requirement rule flagged 7 faithful answers (regulatory text follows a rule with separate obligations that carry their own deadlines) and the scope-blind exclusion flagged faithful answers about one group excluding another; both were withdrawn before freezing."
       ],
-      "why": "Daniel Twum's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
+      "why": "A design partner's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -1895,7 +1895,7 @@
       "version": "10.0.0",
       "track": "verification",
       "date": "2026-12-02",
-      "summary": "The released rules (variant live): 9.2.0 plus long-source linking, after Daniel Twum's VidCut cases V05 and V07. A statement word for word in a source is linked to its passage (after a lead-in that holds, past near twins in the same document, on word boundaries) and is never contradicted or unsupported without a quoted passage; a dropped exception or condition is reported as one, naming the clause.",
+      "summary": "The released rules (variant live): 9.2.0 plus long-source linking, after a design partner's cases V05 and V07. A statement word for word in a source is linked to its passage (after a lead-in that holds, past near twins in the same document, on word boundaries) and is never contradicted or unsupported without a quoted passage; a dropped exception or condition is reported as one, naming the clause.",
       "what_changed": [
         "rules.ts (codeFacts, locateWhole): the claim is looked for word for word on word boundaries. \"\u2026 revision 1\" is no longer found inside \"\u2026 revision 17\", nor \"limit 5\" inside \"limit 50\"; the search moves on to the next exact occurrence, and a normalized match that starts or ends inside a word is not taken.",
         "rules.ts (leadInMatch): an answer sentence that opens with an attribution and then states a source sentence word for word (\"According to LR-0350, \u2026\", \"Per the SRS, \u2026\", \"LR-0350: \u2026\", \"The specification states that \u2026\") is that sentence. The lead-in must hold: one that names a requirement or section must name the one the sentence is (on its line, before it); otherwise it must name the document itself (the specification, the SRS, the policy, a source's title or id). \"According to the CEO, \u2026\" is not stripped. The verbatim rule (R-VERBATIM) then decides it in code, and the check says it read past the lead-in.",
@@ -1903,7 +1903,7 @@
         "engine.ts (R-VERBATIM-NO-NAMED-CONFLICT): a claim that is a source sentence word for word (or after a lead-in that holds) is never contradicted or unsupported without a named passage: a quoted span that conflicts with it or qualifies it, or a qualifier row quoting what it drops or contradicts. A model that says otherwise and quotes nothing that is in the sources leaves it for a reader: can't tell, needs_review, with the passage it was found in. It is never released as supported on this rule.",
         "rules.ts (droppedConditionIn) and engine.ts (R-DROPPED-CONDITION): a claim, or the answer sentence it was taken from, that restates a source sentence without its exception or condition (\"unless \u2026\", \"except \u2026\", \"except when \u2026\", \"Except for \u2026, \", \"provided that \u2026\", \"if \u2026 not \u2026\", \"only if \u2026\", \"as long as \u2026\") is unsupported for qualifier loss, with the clause quoted as dropped, whatever the model said (\"not in the sources\", can't tell, or support). The sentence must carry every number the claim states and most of its words apart from the clause; a clause that only points elsewhere (\"except as provided in paragraph (b)\") is not a condition; an answer that states the condition in its sentence or the next, in other words, did not drop it; a claim supported by another passage keeps its support; a contradiction with a quoted conflicting passage stands."
       ],
-      "why": "Daniel Twum (Vigil, design partner) ran ten frozen cases through verify_answer (strict) on 2026-12-01 against his VidCut SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: his inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
+      "why": "A design partner ran ten frozen cases through verify_answer (strict) on 2026-12-01 against their own SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: their inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -1987,7 +1987,7 @@
         "engine.ts (R-VERBATIM-NO-NAMED-CONFLICT): a claim that is a source sentence word for word (or after a lead-in that holds) is never contradicted or unsupported without a named passage: a quoted span that conflicts with it or qualifies it, or a qualifier row quoting what it drops or contradicts. A model that says otherwise and quotes nothing that is in the sources leaves it for a reader: can't tell, needs_review, with the passage it was found in. It is never released as supported on this rule.",
         "rules.ts (droppedConditionIn) and engine.ts (R-DROPPED-CONDITION): a claim, or the answer sentence it was taken from, that restates a source sentence without its exception or condition (\"unless \u2026\", \"except \u2026\", \"except when \u2026\", \"Except for \u2026, \", \"provided that \u2026\", \"if \u2026 not \u2026\", \"only if \u2026\", \"as long as \u2026\") is unsupported for qualifier loss, with the clause quoted as dropped, whatever the model said (\"not in the sources\", can't tell, or support). The sentence must carry every number the claim states and most of its words apart from the clause; a clause that only points elsewhere (\"except as provided in paragraph (b)\") is not a condition; an answer that states the condition in its sentence or the next, in other words, did not drop it; a claim supported by another passage keeps its support; a contradiction with a quoted conflicting passage stands."
       ],
-      "why": "Daniel Twum (Vigil, design partner) ran ten frozen cases through verify_answer (strict) on 2026-12-01 against his VidCut SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: his inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
+      "why": "A design partner ran ten frozen cases through verify_answer (strict) on 2026-12-01 against their own SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: their inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -2063,7 +2063,7 @@
       "version": "11.0.0",
       "track": "verification",
       "date": "2026-12-02",
-      "summary": "The released rules (variant live): 10.0.0 plus the value-passage rule, after Daniel Twum's V05 rerun. A contradiction with no passage of its own never outranks the passage that states the claim's values; two real passages are conflicting sources, both named.",
+      "summary": "The released rules (variant live): 10.0.0 plus the value-passage rule, after a design partner's V05 rerun. A contradiction with no passage of its own never outranks the passage that states the claim's values; two real passages are conflicting sources, both named.",
       "what_changed": [
         "rules.ts (valueVerbatimSupport, passageStating): code looks for the one passage that STATES a claim's values, for claims that are not a source sentence word for word. The passage must carry every content word of the claim and every quantity and date it states, equal by value and unit; the claim must carry every content word of the passage apart from its identifier, so a passage that narrows the claim ('Employees IN THE SALES AND CUSTOMER SUCCESS DEPARTMENTS receive \u2026') states nothing; polarity must match on both sides; a passage offering several values of the same kind (an option list, a range) states none of them; and a newer passage elsewhere that covers the claim holds the reading back, the same guard the verbatim rule uses.",
         "rules.ts (decideWithModel, R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION): where such a passage exists and the model's contradiction quotes nothing in the sources, or quotes only that same passage, the passage decides. It is run through the same support checks as a passage a model quoted, so a dropped condition or a lost qualifier still refuses it (R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION:R-\u2026). Where the passage states only part of the claim's sentence, the claim is left for a reader (can't tell, needs_review) with the passage named, never released.",
@@ -2072,7 +2072,7 @@
         "normalize.ts (foldCase, dropUnitSpaces): the two folds that tolerance needs, each keeping every offset, so a span still maps back to exact offsets in the original source.",
         "lib/verify/flags.ts: verify_split_structure is on. A check that stores no text (a keyed API or MCP check, or an account that keeps nothing) keeps the claim split as positions in the answer, encrypted for 24 hours, under a key made of hashes of the question, the answer and the sources with the rules version, so the same input splits the same way every run. No text is stored; lib/retention.ts and /privacy say so."
       ],
-      "why": "Daniel Twum (Vigil, design partner) reran his ten VidCut cases on 2026-12-02 against rules 10.0.0, on his own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; his answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of his text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
+      "why": "A design partner reran their ten cases on 2026-12-02 against rules 10.0.0, on their own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; their answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of their text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -2157,7 +2157,7 @@
         "normalize.ts (foldCase, dropUnitSpaces): the two folds that tolerance needs, each keeping every offset, so a span still maps back to exact offsets in the original source.",
         "lib/verify/flags.ts: verify_split_structure is on. A check that stores no text (a keyed API or MCP check, or an account that keeps nothing) keeps the claim split as positions in the answer, encrypted for 24 hours, under a key made of hashes of the question, the answer and the sources with the rules version, so the same input splits the same way every run. No text is stored; lib/retention.ts and /privacy say so."
       ],
-      "why": "Daniel Twum (Vigil, design partner) reran his ten VidCut cases on 2026-12-02 against rules 10.0.0, on his own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; his answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of his text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
+      "why": "A design partner reran their ten cases on 2026-12-02 against rules 10.0.0, on their own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; their answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of their text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -3243,6 +3243,114 @@
           }
         },
         "note": "No verdict changes; a release recommendation can (an answer wrongly marked partial is no longer sent to review). 13.0.0 compared the claims before and after the answer's own words replaced the extractor's, so an answer whose several extracted claims became fewer (a disclaimer sentence split into two claims, now one) was marked partial, \"more than 60 claims\", and sent to human review. Seen in production on 2026-12-14 (request 0099e120). The limit now counts the claims to check. Held-out code only: no verdict and no release changed."
+      }
+    },
+    {
+      "version": "13.3.1",
+      "track": "verification",
+      "date": "2026-12-21",
+      "summary": "The candidate rules (variant next): 13.3.0 with comments changed only. A design partner is no longer named in the rule files.",
+      "what_changed": [
+        "Comments in rules.ts and engine.ts: a design partner's name and their product's name are replaced with \"a design partner\" and neutral wording (owner's brief of 2026-12-21, until the partner agrees to be named). No code, threshold, prompt or test expectation changed."
+      ],
+      "why": "The rule files are fingerprinted byte for byte in rules-manifest.json, comments included, so a comment change needs a version. Patch, under this file's policy: wording only; verdicts cannot change.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Identical by construction: every prediction of both variants was recorded before and after the change on verify-bench v1.1 (2,040 items) and the h2h-v1 regression set (300 items), 4,680 in all, claim by claim, and none differs."
+      },
+      "verdicts_unchanged": {
+        "items": 4680,
+        "changed": 0
       }
     }
   ]

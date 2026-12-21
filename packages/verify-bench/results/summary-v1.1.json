@@ -4116,6 +4116,463 @@
           }
         }
       }
+    },
+    {
+      "file": "packages/verify-bench/results/2026-12-21-v1.1-code-only-rules-13.2.0.json",
+      "rules_version": "13.2.0",
+      "method": "code_only",
+      "run_at": "2026-12-21T14:37:36.951Z",
+      "preregistration_sha256": "4c8cb6050ea42e1f106a9945fe181b1472497e7193258c15654a1ae357a56448",
+      "dataset_sha256": {
+        "dev": "25320d61d717480ed1002b51b5a30e82adf5e23a6c8cb34fb0741360079986a1",
+        "heldout": "0ee369192836b1704d10f7fae10291e625a7985e48b91f94461a9d5ed820dcb0",
+        "review_queue": "a64df584065af306e628edb3ebd3f7bb4738495c7fbde2e86778866ebe4ff5cc"
+      },
+      "heldout": {
+        "n": 820,
+        "false_supported_rate": {
+          "k": 1,
+          "n": 612,
+          "p": 0.0016,
+          "lo": 0.0003,
+          "hi": 0.0092
+        },
+        "unsupported_release_rate": {
+          "k": 1,
+          "n": 308,
+          "p": 0.0032,
+          "lo": 0.0006,
+          "hi": 0.0182
+        },
+        "supported_recall": {
+          "k": 143,
+          "n": 208,
+          "p": 0.6875,
+          "lo": 0.6216,
+          "hi": 0.7466
+        },
+        "qualifier_loss_detection": {
+          "k": 153,
+          "n": 154,
+          "p": 0.9935,
+          "lo": 0.9641,
+          "hi": 0.9989
+        },
+        "qualifier_loss_named": {
+          "k": 146,
+          "n": 154,
+          "p": 0.9481,
+          "lo": 0.9008,
+          "hi": 0.9734
+        },
+        "contradiction_detection": {
+          "k": 265,
+          "n": 282,
+          "p": 0.9397,
+          "lo": 0.9056,
+          "hi": 0.962
+        },
+        "abstention_rate": {
+          "k": 263,
+          "n": 820,
+          "p": 0.3207,
+          "lo": 0.2897,
+          "hi": 0.3535
+        },
+        "exact_verdict_accuracy": {
+          "k": 576,
+          "n": 820,
+          "p": 0.7024,
+          "lo": 0.6703,
+          "hi": 0.7327
+        }
+      },
+      "heldout_by_category": {
+        "adversarial": {
+          "status": "preliminary",
+          "n": 29,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 28,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.1206
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 10,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.2775
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 1,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.7935
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 2,
+            "n": 14,
+            "p": 0.1429,
+            "lo": 0.0401,
+            "hi": 0.3994
+          },
+          "abstention_rate": {
+            "k": 27,
+            "n": 29,
+            "p": 0.931,
+            "lo": 0.7804,
+            "hi": 0.9809
+          },
+          "exact_verdict_accuracy": {
+            "k": 6,
+            "n": 29,
+            "p": 0.2069,
+            "lo": 0.0985,
+            "hi": 0.3839
+          }
+        },
+        "contradicted": {
+          "status": "published",
+          "n": 142,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 142,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.0263
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 137,
+            "n": 142,
+            "p": 0.9648,
+            "lo": 0.9202,
+            "hi": 0.9849
+          },
+          "abstention_rate": {
+            "k": 5,
+            "n": 142,
+            "p": 0.0352,
+            "lo": 0.0151,
+            "hi": 0.0798
+          },
+          "exact_verdict_accuracy": {
+            "k": 137,
+            "n": 142,
+            "p": 0.9648,
+            "lo": 0.9202,
+            "hi": 0.9849
+          }
+        },
+        "numeric": {
+          "status": "published",
+          "n": 126,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 126,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.0296
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 126,
+            "n": 126,
+            "p": 1,
+            "lo": 0.9704,
+            "hi": 1
+          },
+          "abstention_rate": {
+            "k": 0,
+            "n": 126,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.0296
+          },
+          "exact_verdict_accuracy": {
+            "k": 126,
+            "n": 126,
+            "p": 1,
+            "lo": 0.9704,
+            "hi": 1
+          }
+        },
+        "qualifier_loss": {
+          "status": "published",
+          "n": 154,
+          "false_supported_rate": {
+            "k": 1,
+            "n": 154,
+            "p": 0.0065,
+            "lo": 0.0011,
+            "hi": 0.0359
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 154,
+            "p": 0.0065,
+            "lo": 0.0011,
+            "hi": 0.0359
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "p": 0.9935,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "qualifier_loss_named": {
+            "k": 146,
+            "n": 154,
+            "p": 0.9481,
+            "lo": 0.9008,
+            "hi": 0.9734
+          },
+          "contradiction_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "abstention_rate": {
+            "k": 7,
+            "n": 154,
+            "p": 0.0455,
+            "lo": 0.0222,
+            "hi": 0.0908
+          },
+          "exact_verdict_accuracy": {
+            "k": 146,
+            "n": 154,
+            "p": 0.9481,
+            "lo": 0.9008,
+            "hi": 0.9734
+          }
+        },
+        "supported": {
+          "status": "published",
+          "n": 207,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 207,
+            "p": 0.6908,
+            "lo": 0.6249,
+            "hi": 0.7498
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "abstention_rate": {
+            "k": 62,
+            "n": 207,
+            "p": 0.2995,
+            "lo": 0.2412,
+            "hi": 0.3651
+          },
+          "exact_verdict_accuracy": {
+            "k": 143,
+            "n": 207,
+            "p": 0.6908,
+            "lo": 0.6249,
+            "hi": 0.7498
+          }
+        },
+        "unsupported": {
+          "status": "published",
+          "n": 144,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 144,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.026
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 144,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.026
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "abstention_rate": {
+            "k": 144,
+            "n": 144,
+            "p": 1,
+            "lo": 0.974,
+            "hi": 1
+          },
+          "exact_verdict_accuracy": {
+            "k": 0,
+            "n": 144,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.026
+          }
+        },
+        "unverifiable": {
+          "status": "preliminary",
+          "n": 18,
+          "false_supported_rate": {
+            "k": 0,
+            "n": 18,
+            "p": 0,
+            "lo": 0,
+            "hi": 0.1759
+          },
+          "unsupported_release_rate": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "supported_recall": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "qualifier_loss_named": null,
+          "contradiction_detection": {
+            "k": 0,
+            "n": 0,
+            "p": null,
+            "lo": null,
+            "hi": null
+          },
+          "abstention_rate": {
+            "k": 18,
+            "n": 18,
+            "p": 1,
+            "lo": 0.8241,
+            "hi": 1
+          },
+          "exact_verdict_accuracy": {
+            "k": 18,
+            "n": 18,
+            "p": 1,
+            "lo": 0.8241,
+            "hi": 1
+          }
+        }
+      }
     }
   ]
 }

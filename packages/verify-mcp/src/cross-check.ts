@@ -55,7 +55,7 @@ export interface CrossCheckResult {
   consensus_score: number;
   confidence_band: 'low' | 'medium' | 'high';
   panel: { responded: number; contributed: number; total: number; missing?: { provider: string; reason: string }[]; note?: string | null };
-  /** The links in the question and what was read from each ("Read from the page: kente.build"). */
+  /** The links in the question and what was read from each ("Read from the page: example.com"). */
   sources?: { url: string; ok: boolean; note: string }[];
   divergence: { claim: string; note: string }[];
   receipt_url: string | null;

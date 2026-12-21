@@ -17,14 +17,14 @@
  * This file is deliberately NOT in the manifest: bumping the version must not
  * itself count as a rule change.
  */
-export const RULES_VERSION = '13.3.0' as const;
+export const RULES_VERSION = '13.3.1' as const;
 
 /**
  * Two rule sets ship side by side as engine variants. 'live' is the released rules: 13.2.0, which
  * is 6.1.0 (4.0.0 plus the any-mode condition checks) plus the technical-text fixes of 2026-11-30
  * (7.0.0) and of 2026-12-01 (8.0.0: the aviation dev-3 false alarms, and the next rules' fragment
  * check; 9.0.0: the two leftovers the dev-3 re-run showed), and of 2026-12-02 (9.2.0: the token net,
- * after aviation set 3's av3-012; 10.0.0: long sources, after Daniel Twum's VidCut cases V05 and
+ * after aviation set 3's av3-012; 10.0.0: long sources, after a design partner's cases V05 and
  * V07: a claim word for word in a source is linked to its passage, and a dropped exception is named;
  * 11.0.0: after his V05 rerun, a contradiction with no passage of its own no longer outranks the
  * passage that states the claim's values; 12.0.0: code confirms scope before any release, and the
@@ -34,7 +34,8 @@ export const RULES_VERSION = '13.3.0' as const;
  * and an "and requires …" that shares the claim's subject; 13.0.0, after a partner's fast-mode evaluation: a list of
  * instructions is one claim per item with its shared lead-in, a requirement beside the claim's own is not a condition on
  * it, a labeled recommendation or disclaimer is out of scope, and evidence is named by source; 13.2.0: an answer whose claims were merged is not marked partial).
- * 'next' is the candidate behind the verify_rules_next flag: 13.3.0, which is 6.2.0 plus the same fixes.
+ * 'next' is the candidate behind the verify_rules_next flag: 13.3.1, which is 6.2.0 plus the same fixes (13.3.1 is 13.3.0
+ * with comments changed only: a design partner is no longer named; no rule, threshold, prompt or verdict changed).
  * Results are stamped with the version of the variant that decided them. The engine's default
  * variant is DEFAULT_RULES_VARIANT (engine.ts); the hosted service follows the flag.
  */

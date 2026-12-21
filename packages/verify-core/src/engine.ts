@@ -650,7 +650,7 @@ export async function runEngine(input: VerifyRequestBody, opts: EngineOptions = 
    */
   /**
    * A claim that restates a source sentence without its exception or condition is a dropped
-   * condition naming the clause (10.0.0, the owner's VidCut brief of 2026-12-02, V07), whatever the
+   * condition naming the clause (10.0.0, the owner's long-source brief of 2026-12-02, V07), whatever the
    * model made of it: "not in the sources", can't tell, or support. Not a claim already reported with
    * a named passage that conflicts with it or qualifies it, or one code contradicted.
    */
@@ -729,7 +729,7 @@ export async function runEngine(input: VerifyRequestBody, opts: EngineOptions = 
   });
   // A claim that is a source sentence word for word (or after a lead-in that holds) is never
   // contradicted or unsupported without a named passage: a span the result quotes that conflicts with
-  // it or qualifies it, or a qualifier row quoting what it drops or contradicts (10.0.0, the owner's VidCut brief of 2026-12-02, V05). A model that says
+  // it or qualifies it, or a qualifier row quoting what it drops or contradicts (10.0.0, the owner's long-source brief of 2026-12-02, V05). A model that says
   // otherwise and quotes nothing that is in the sources leaves it for a reader: can't tell, needs
   // review, with the passage the claim was found in. Never released as supported on this rule.
   decisions.forEach((d, i) => {
