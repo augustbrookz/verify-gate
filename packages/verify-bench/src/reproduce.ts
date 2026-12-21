@@ -16,7 +16,7 @@
  * Runs no model and tunes nothing: it only re-runs frozen, published rule versions.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { RULES_VERSION, runEngine } from '@xyntherium/verify-core';
+import { DEFAULT_RULES_VERSION as RULES_VERSION, runEngine } from '@xyntherium/verify-core';
 import { loadDevV11 } from './dataset-v11';
 import { loadHeldoutV11ForFinalEvaluation, PREREGISTRATION_V11 } from './heldout-v11';
 import { aggregateVerdict, scoreMethod, type Rate } from './score';

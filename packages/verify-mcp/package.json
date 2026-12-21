@@ -1,7 +1,7 @@
 {
   "name": "@xyntherium/verify-mcp",
-  "version": "1.1.0",
-  "description": "MCP server with one tool, verify_answer: check whether an AI-drafted answer preserved the conditions, exceptions, dates, limits and eligibility rules in the supplied sources. Stdio; the hosted server is https://mcp.xyntherium.com/mcp.",
+  "version": "1.4.0",
+  "description": "MCP server with two tools, verify_answer and verify_against_document: every claim in an AI answer marked supported, unsupported or contradicted against the supplied sources, with the passage that decides it. Stdio; the hosted server is https://xyntherium.com/mcp.",
   "license": "MIT",
   "type": "module",
   "bin": {

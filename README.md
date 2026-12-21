@@ -54,7 +54,7 @@ New installations start in **report-only** mode: the Gate comments on the pull r
 
 ## What is in this repository
 
-| Package | npm | What it does |
+| Package | Published as | What it does |
 |---|---|---|
 | [`verify-core`](packages/verify-core) | `@xyntherium/verify-core` | The deterministic engine: claims, spans, qualifiers, numbers, dates, the rules (versioned, with a public changelog) and the evidence-ledger hash chain |
 | [`verify-policy`](packages/verify-policy) | `@xyntherium/verify-policy` | The Gate's release policy (pass / warn / hold / block), the SARIF writer, and **the Gate ledger format and its verifier** (JCS hash chain, Ed25519 signatures) |
@@ -65,15 +65,21 @@ New installations start in **report-only** mode: the Gate comments on the pull r
 | [`verify-mcp`](packages/verify-mcp) | `@xyntherium/verify-mcp` | An MCP server (stdio) exposing `verify_answer`, a client of the hosted API |
 | [`verify-bench`](packages/verify-bench) | `@xyntherium/verify-bench` | The open benchmark: items, labels by construction, the scorer, every published run, and `verify-bench-reproduce` |
 | [`xyntherium`](packages/xyntherium) | `xyntherium` | The `npx xyntherium …` alias for the CLI |
+| [`gate-executor`](packages/gate-executor) | `@xyntherium/gate-executor` | Check a gate token where the side effect happens: both signatures, the times, the audience, every part of the action, the limits and single use |
+| [`gate-executor-py`](packages/gate-executor-py) | `xyntherium-gate-executor` (PyPI) | The same checks in Python, standard library only. A shared suite of 550 tokens keeps the two equal |
+| [`agent`](packages/agent) | `@xyntherium/agent` | Ask the gate before an agent acts: `execute()` and wrappers for the Vercel AI SDK, the OpenAI Agents SDK, LangGraph and MCP |
+| [`agent-py`](packages/agent-py) | `xyntherium-agent` (PyPI) | The same in Python, standard library only |
+| [`xyn-check`](packages/xyn-check) | `xyn-check` | Check the gate yourself: a fixed list of attacks against its test mode, PASS or FAIL for each. Test keys only |
 | [`plugins/xyntherium-verify`](plugins/xyntherium-verify) | Claude plugin | A skill that tells Claude when to call `verify_answer` (and when not to), with the hosted MCP server: `/plugin marketplace add augustbrookz/verify-gate` |
 
 ## What is public and what is not
 
-**Public, here, under the MIT licence:**
+**Public, here, under the MIT license:**
 - everything that decides a verdict in code;
 - the Gate policy;
 - the ledger format and its verifier;
-- the CLI, the Action, the SDK and the MCP client;
+- the CLI, the Action, the SDKs and the MCP client;
+- the gate token executors (TypeScript and Python) and the agent SDKs;
 - the benchmark scorer and its items.
 
 Anything the Gate does in local mode, you can read, run and audit.
@@ -112,20 +118,41 @@ This reruns rules 2.1.0 on all 2,040 items (no model, no key, a few seconds) and
 
 Those 2,040 items have been scored once per rules version, so they are no longer untouched. On 300 fresh answers scored once, code-only Verify let through 8 of 220 flawed answers (3.6%). AI judges, RAGAS and other checkers ran on the same answers. Every result, including where Verify loses: https://xyntherium.com/verify/benchmark/compare.
 
+## Releases
+
+None of these packages is published yet. When they are, each is published from this repository by a workflow that runs
+only when started by hand, for a signed tag on `main`, after a check that every commit reached `main` through a pull
+request and is signed. A person approves every release:
+
+- **npm** ([`publish-npm.yml`](.github/workflows/publish-npm.yml)): the workflow stages the version, with provenance,
+  through npm trusted publishing (no token). It goes live only when a maintainer approves it on npmjs.com with two-factor
+  authentication.
+- **PyPI** ([`publish-pypi.yml`](.github/workflows/publish-pypi.yml)): the workflow builds and tests the package, then
+  uploads it through trusted publishing, with attestations, after the environment's reviewer approves.
+
+To check a release, confirm it was built here, from a commit on `main`:
+
+```bash
+npm view @xyntherium/gate-executor@0.1.0 dist.attestations   # a provenance attestation, naming this repository
+npm audit signatures                                          # in a project that installed it
+```
+
+On PyPI, each file's page shows its attestation under "Provenance", with this repository and workflow.
+
 ## Develop
 
 ```bash
-npm install
+npm ci
 npm run build     # every package, in dependency order
-npm test
+npm test          # also runs the Python packages' tests (python3)
 ```
 
-Node 20 or later. The Action's bundle (`packages/verify-action/dist`) is committed and must be rebuilt (`npm run build`) whenever `verify-core`, `verify-policy` or `verify-parity` changes.
+Node 24 or later; Python 3.8 or later for the Python packages. The Action's bundle (`packages/verify-action/dist`) is committed and must be rebuilt (`npm run build`) whenever `verify-core`, `verify-policy` or `verify-parity` changes.
 
 ## Security
 
 See [SECURITY.md](SECURITY.md). Please report vulnerabilities privately, not in a public issue.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).

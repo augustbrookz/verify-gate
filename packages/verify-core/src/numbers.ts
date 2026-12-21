@@ -9,6 +9,7 @@
  * guessed.
  */
 
+import { rulesNext } from './profile';
 export type Dimension =
   | 'currency'
   | 'percent'
@@ -34,7 +35,7 @@ export interface Quantity {
   /** Canonical unit for display/comparison: 'USD', '%', 'day', 'month', 'GB', 'user', … */
   unit: string | null;
   bound: Bound;
-  /** "per month", "per user" … normalised, or null. */
+  /** "per month", "per user" … normalized, or null. */
   rate: string | null;
 }
 
@@ -179,6 +180,85 @@ export function foldSpaces(text: string): string {
   return text.replace(/[\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/g, ' ');
 }
 
+/** A real calendar day: month 1–12, day within that month (29 February only in a leap year). */
+export function isCalendarDate(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+}
+
+/**
+ * Text that labels what follows as a document number: an airworthiness directive ("AD 2025-08-06",
+ * "AD No. 2026-24-07", "Airworthiness Directive 2026-23-06"). Such a number is an identifier, never
+ * a date, though it is written like one (7.0.0).
+ */
+export const DOCUMENT_NUMBER_LABEL = /(?:\bADs?|\bAirworthiness\s+Directives?)\s+(?:No\.?\s*|Number\s+)?$/i;
+
+/** An airworthiness-directive style number: "2026-24-07", "2022-0191R1", "CF-2025-60R1". */
+const DOCUMENT_NUMBER = '(?:[A-Z]{1,4}-)?\\d{2,4}-\\d{2,4}(?:-\\d{1,4})?(?:R\\d{1,2})?';
+
+/**
+ * The numbers a source names itself by: one labeled as a document number in its title ("FAA AD
+ * 2026-24-07 (91 FR 76631)"), or the number its text opens with, as an AD's own heading does
+ * ("2026-24-07 Airbus Canada Limited Partnership: Amendment 39-…") (7.0.0).
+ */
+export function ownDocumentNumbers(source: { title?: string | null; text: string }): string[] {
+  const out = new Set<string>();
+  for (const m of (source.title ?? '').matchAll(new RegExp(`(?:\\bADs?|\\bAirworthiness\\s+Directives?)\\s+(?:No\\.?\\s*|Number\\s+)?(${DOCUMENT_NUMBER})(?![\\w-])`, 'gi'))) out.add(m[1].toUpperCase());
+  const lead = new RegExp(`^\\s*(${DOCUMENT_NUMBER})\\s+[A-Z]`).exec(source.text);
+  if (lead) out.add(lead[1].toUpperCase());
+  return [...out];
+}
+
+/**
+ * A claim that names a document by its own number says what that document says of itself: "AD
+ * 2026-24-07 is effective December 14, 2026" against the AD's "This airworthiness directive (AD) is
+ * effective December 14, 2026." The mention reads as "this AD" for the comparison with that
+ * document's own text, so its digits are not taken for figures the passage leaves out. Any other
+ * number is compared as before (7.0.0).
+ */
+export function readOwnDocumentNumbers(claim: string, own: string[]): string {
+  let out = claim;
+  for (const id of own) {
+    const esc = id.replace(/[-]/g, '\\s*-\\s*');
+    out = out.replace(new RegExp(`(?:\\bthe\\s+)?(?:\\bFAA\\s+)?(?:\\bADs?|\\bAirworthiness\\s+Directives?)\\s+(?:No\\.?\\s*|Number\\s+)?${esc}(?![\\w-])`, 'gi'), (m: string, at: number, whole: string) => (/^\s*$|[.!?:;]\s+$/.test(whole.slice(0, at)) ? 'This AD' : 'this AD'));
+  }
+  return out;
+}
+
+/** A part, model or document code: letters and digits together, five characters or more ("70115B010002", "DL5040M7", "737-57A1359"). */
+const CODE = /(?<![A-Za-z0-9-])(?=[A-Za-z0-9-]*\d)(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9-]{3,}[A-Za-z0-9](?![A-Za-z0-9-])/g;
+const codeKey = (c: string) => c.toUpperCase().replace(/-/g, '');
+
+/** The codes in a text, as written. */
+export function codesIn(text: string): string[] {
+  return [...foldSpaces(text).matchAll(CODE)].map((m) => m[0]);
+}
+
+/**
+ * Codes the claim states that the evidence does not, where the evidence states a code one or two
+ * characters different ("70115B010002" against "70115B010001", "DL5040M7" against "DL5040M6"): the claim
+ * names a different part or model, not one the evidence leaves out (7.0.0).
+ */
+export function lookalikeCodes(claim: string, evidence: string): { claim: string; source: string }[] {
+  const have = codesIn(evidence);
+  const haveKeys = new Set(have.map(codeKey));
+  const out: { claim: string; source: string }[] = [];
+  for (const c of codesIn(claim)) {
+    const k = codeKey(c);
+    if (haveKeys.has(k)) continue;
+    const near = have.find((h) => {
+      const hk = codeKey(h);
+      if (hk.length !== k.length || hk.slice(0, 3) !== k.slice(0, 3)) return false;
+      let diff = 0;
+      for (let i = 0; i < k.length; i++) if (k[i] !== hk[i]) diff++;
+      return diff >= 1 && diff <= (k.length >= 10 ? 2 : 1);
+    });
+    if (near) out.push({ claim: c, source: near });
+  }
+  return out;
+}
+
 export function extractDates(raw: string): DateValue[] {
   const text = foldSpaces(raw);
   const out: DateValue[] = [];
@@ -192,6 +272,9 @@ export function extractDates(raw: string): DateValue[] {
   const month = (s: string) => MONTHS[s.toLowerCase().replace(/\.$/, '')] ?? MONTHS[s.toLowerCase().slice(0, 3)] ?? null;
 
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+    // An ISO-like token is a date only when it is one: "2026-24-07" (month 24) is an identifier,
+    // and so is a calendar-valid one labeled as a document number ("AD 2025-08-06") (7.0.0).
+    if (!isCalendarDate(+m[1], +m[2], +m[3]) || DOCUMENT_NUMBER_LABEL.test(text.slice(Math.max(0, m.index! - 40), m.index!))) continue;
     add({ raw: m[0], start: m.index!, end: m.index! + m[0].length, year: +m[1], month: +m[2], day: +m[3], quarter: null, precision: 'day', ambiguousOrder: false });
   }
   for (const m of text.matchAll(new RegExp(`\\b(${MONTH_RE})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, 'gi'))) {
@@ -227,6 +310,30 @@ export function extractDates(raw: string): DateValue[] {
 
 const UNIT_WORDS =
   '(?:business|working)(?:-|\\s+)days?|(?:business|working)(?:-|\\s+)weeks?|calendar(?:-|\\s+)days?|seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|fortnights?|months?|quarters?|years?|yrs?|decades?|kb|mb|gb|tb|kilobytes?|megabytes?|gigabytes?|terabytes?';
+
+/** rules-next: "a second vehicle", "a second station": the ordinal, not one second. */
+const ORDINAL_SECOND_NEXT = /^\s+(?!(?:of|or|and|to|per|later|ago|before|after|delay|pause|wait|timeout|window|interval|longer|shorter|each|every|apart|old|left|elapsed|faster|slower)\b)[a-z]/i;
+
+/**
+ * rules-next: a minus sign (hyphen, en dash or U+2212) straight before a figure that starts a
+ * word ("-14 LUFS", "−23 dB", "(−6 dB)") makes it negative. "3-5 days" is a range, read above.
+ */
+/** Text ending in a model designation and a list separator: "737-700, ", "-700C, ", "737-700, -700C, -800, and ". */
+const DESIGNATION_SERIES = /\b[A-Z]*\d+[A-Z]*-\s?\d+[A-Z]*(?:\s*,\s*(?:and\s+|or\s+)?-\s?\d+[A-Z]*)*\s*(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+)$/;
+
+function signed(text: string, out: Quantity[]): Quantity[] {
+  return out.map((q) => {
+    if (q.start < 1 || q.dimension === 'clock' || q.dimension === 'currency') return q;
+    const sign = text[q.start - 1];
+    if (sign !== '-' && sign !== '\u2212' && sign !== '\u2013') return q;
+    const before = q.start >= 2 ? text[q.start - 2] : '';
+    if (before && !/[\s(\[:=,;/]/.test(before)) return q;
+    if (!/^\d/.test(q.raw)) return q;
+    // A suffix in a series of model designations ("737-700, -700C, -800, and -900ER") is not a minus sign (7.0.0).
+    if (DESIGNATION_SERIES.test(text.slice(Math.max(0, q.start - 1 - 60), q.start - 1))) return q;
+    return { ...q, raw: `${sign}${q.raw}`, start: q.start - 1, value: -q.value, written: -q.written };
+  });
+}
 
 export function extractQuantities(raw: string, dates: DateValue[] = extractDates(raw)): Quantity[] {
   const text = foldSpaces(raw);
@@ -280,7 +387,22 @@ export function extractQuantities(raw: string, dates: DateValue[] = extractDates
     if (!def || written === null) continue;
     const start = m.index!;
     const end = start + m[0].length;
+    // "a day" straight after a quantity is that quantity's rate ("24 hours a day", "$29 a
+    // week", "3 times a month"), read by rateAfter; it is not a second value of one day (3.0.0).
+    if (/^an?$/i.test(m[1]) && out.some((q) => q.end === text.slice(0, start).replace(/\s+$/, '').length)) continue;
+    if (rulesNext() && /^an?$/i.test(m[1]) && /^seconds?$/i.test(m[2]) && ORDINAL_SECOND_NEXT.test(text.slice(end))) continue;
     add({ raw: m[0], start, end, value: written * def.factor, written, dimension: def.dimension, unit: def.unit, bound: boundBefore(text, start) ?? boundAfter(text, end) ?? 'exact', rate: rateAfter(text, end) });
+  }
+  // rules-next: milliseconds and a bare "s" straight after a figure ("500 ms", "4 s", "1.5s").
+  if (rulesNext()) {
+    for (const m of text.matchAll(new RegExp(`\\b(${NUM})\\s?(ms|milliseconds?|s)(?![\\w'’])`, 'gi'))) {
+      const written = parseNumber(m[1]);
+      if (written === null) continue;
+      const start = m.index!;
+      const end = start + m[0].length;
+      const factor = /^s$/i.test(m[2]) ? 1 : 0.001;
+      add({ raw: m[0], start, end, value: written * factor, written, dimension: 'duration_fixed', unit: 'second', bound: boundBefore(text, start) ?? boundAfter(text, end) ?? 'exact', rate: rateAfter(text, end) });
+    }
   }
   // Clock times: 9 a.m., 5:30 pm, 17:00.
   for (const m of text.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s?(a\.?m\.?|p\.?m\.?)(?=\W|$)|\b([01]?\d|2[0-3]):([0-5]\d)\b/gi)) {
@@ -309,7 +431,8 @@ export function extractQuantities(raw: string, dates: DateValue[] = extractDates
     const end = start + m[0].length;
     add({ raw: m[0], start, end, value: written, written, dimension: 'plain', unit: null, bound: boundBefore(text, start) ?? boundAfter(text, end) ?? 'exact', rate: rateAfter(text, end) });
   }
-  return out.sort((a, b) => a.start - b.start || (a.bound === 'range_low' ? -1 : 1));
+  const sorted = out.sort((a, b) => a.start - b.start || (a.bound === 'range_low' ? -1 : 1));
+  return rulesNext() ? signed(text, sorted) : sorted;
 }
 
 export type Comparison = 'equal' | 'conflict' | 'incomparable';

@@ -32,7 +32,8 @@ describe('a fragment claim and the answer clause it came from', () => {
     const fragment = r.claims.find((c) => c.text === 'Approved refunds are returned to the original payment method.')!;
     expect(fragment.failure_reason).not.toBe('qualifier_loss');
     expect(fragment.verdict).toBe('supported');
-    expect(fragment.provenance.rule_id).toMatch(/^R-ANSWER-CLAUSE:/);
+    // 3.0.0: the answer sentence is a source sentence word for word, so the verbatim-sentence rule decides it first.
+    expect(fragment.provenance.rule_id).toMatch(/^R-ANSWER-(?:CLAUSE|SENTENCE-VERBATIM):/);
     // The full sentence stays supported, and the genuinely dropped condition is still caught by the model path elsewhere.
     expect(r.claims.find((c) => c.text.endsWith('within 5–10 business days.'))!.verdict).toBe('supported');
   });

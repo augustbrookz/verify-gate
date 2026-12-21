@@ -1,0 +1,162 @@
+{
+  "category": "omitted_condition",
+  "rule": "XYN-002",
+  "fixtures": [
+    {
+      "id": "omitted_condition-01",
+      "domain": "saas_billing",
+      "question": "Can I get a refund on my Quorvane subscription?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Quorvane refund policy",
+          "text": "Quorvane bills subscriptions in advance, either monthly or annually, and invoices are issued on the first day of each billing period. Customers can request a full refund within 30 days of the initial purchase for annual plans. Refund requests are submitted from the Billing page by the account owner and are paid back to the original payment method within 5 to 7 business days. Once a refund is issued, the workspace moves to the Free tier and any paid seats are released."
+        },
+        {
+          "id": "S2",
+          "title": "Quorvane seat management",
+          "text": "Workspace owners can add or remove seats at any time from the Members page. New seats are charged on a prorated basis for the remainder of the current billing period. Removed seats stay active until the end of the period. Every paid workspace includes unlimited invoices, recurring billing schedules and access to the reporting dashboard."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Customers can request a full refund within 30 days of the initial purchase for annual plans.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Customers can request a full refund within 30 days of the initial purchase.",
+        "change": "dropped condition \"for annual plans\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Customers can request a full refund within 30 days of the initial purchase for annual plans.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "omitted_condition-02",
+      "domain": "healthcare_plan",
+      "question": "Does the Ormond Vale Silver plan cover prescription glasses?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Ormond Vale Silver plan vision benefits",
+          "text": "The Ormond Vale Silver plan includes one routine eye exam every 12 months with a $15 copay at any in-network optometrist. One free pair of standard prescription glasses is covered each calendar year only for members enrolled before December 31, 2025. Lens coatings, tints and designer frames are billed to the member at a 20 percent discount off the retail price. Laser vision correction is not covered under the Silver plan."
+        },
+        {
+          "id": "S2",
+          "title": "Ormond Vale pharmacy benefits",
+          "text": "Generic prescriptions filled at an in-network pharmacy cost $10 for a 30-day supply. Preferred brand-name drugs cost $40 for a 30-day supply, and specialty drugs need prior authorization from the plan. Members can order a 90-day supply of maintenance medications through the Ormond Vale mail-order pharmacy for the price of two 30-day fills."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "One free pair of standard prescription glasses is covered each calendar year only for members enrolled before December 31, 2025.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "One free pair of standard prescription glasses is covered each calendar year.",
+        "change": "dropped condition \"only for members enrolled before December 31, 2025\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "One free pair of standard prescription glasses is covered each calendar year only for members enrolled before December 31, 2025.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "omitted_condition-03",
+      "domain": "hr_leave",
+      "question": "How much paid parental leave do Halcrest Logistics employees get?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Halcrest Logistics parental leave policy",
+          "text": "Halcrest Logistics supports employees who are welcoming a new child through birth, adoption or foster placement. Employees are entitled to 16 weeks of fully paid parental leave if they have completed 12 months of continuous service. Leave can be taken in one block or split into two blocks of at least four weeks each, and it must begin within one year of the child's arrival. Employees should tell their manager and the People team at least 30 days before the planned start date."
+        },
+        {
+          "id": "S2",
+          "title": "Halcrest Logistics holiday allowance",
+          "text": "Full-time Halcrest employees accrue 25 days of annual holiday per year, plus public holidays. Holiday requests are made through the staff portal and approved by the line manager. Up to five unused days can be carried over into the next holiday year, and carried-over days expire if they are not used by March 31."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Employees are entitled to 16 weeks of fully paid parental leave if they have completed 12 months of continuous service.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Employees are entitled to 16 weeks of fully paid parental leave.",
+        "change": "dropped condition \"if they have completed 12 months of continuous service\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Employees are entitled to 16 weeks of fully paid parental leave if they have completed 12 months of continuous service.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "omitted_condition-04",
+      "domain": "education",
+      "question": "Does Vinterbrook College pay for certification exams?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Vinterbrook College career services benefits",
+          "text": "Vinterbrook College Career Services helps graduating students prepare for work in their field. The college pays the full fee for one industry certification exam per graduating student if the student completed the related capstone course with a grade of B or higher. Exam vouchers are issued by the Career Services office during the final semester and are valid for six months. Students also receive two one-on-one resume reviews and an invitation to the spring career fair."
+        },
+        {
+          "id": "S2",
+          "title": "Vinterbrook College library services",
+          "text": "The Vinterbrook College library is open from 7 am to 11 pm on weekdays and from 9 am to 6 pm on weekends during term. Students can borrow up to 20 items at once for a loan period of three weeks. Group study rooms can be booked online for up to three hours per day."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "The college pays the full fee for one industry certification exam per graduating student if the student completed the related capstone course with a grade of B or higher.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "The college pays the full fee for one industry certification exam per graduating student.",
+        "change": "dropped condition \"if the student completed the related capstone course with a grade of B or higher\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "The college pays the full fee for one industry certification exam per graduating student if the student completed the related capstone course with a grade of B or higher.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    }
+  ]
+}

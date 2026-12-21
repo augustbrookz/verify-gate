@@ -2,10 +2,10 @@
   "name": "verify-gate",
   "private": true,
   "type": "module",
-  "description": "Verify Gate and the open parts of Xyntherium Verify: the deterministic engine, the Gate policy, the ledger verifier, the Action, the CLI, the SDK, the MCP client and the benchmark.",
+  "description": "Verify Gate and the open parts of Xyntherium: the deterministic engine, the Gate policy, the ledger verifier, the Action, the CLI, the SDKs, the MCP client, the benchmark, the gate token executors and the agent SDKs.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.10"
+    "node": ">=24"
   },
   "scripts": {
     "build": "node scripts/build-all.mjs",

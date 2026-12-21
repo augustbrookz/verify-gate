@@ -2,27 +2,27 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.xyntherium/verify",
   "title": "Xyntherium Verify",
-  "description": "Check an AI-drafted answer against its sources: dropped conditions, wrong numbers, unsupported text.",
-  "websiteUrl": "https://xyntherium.com/docs/mcp",
+  "description": "Verify an AI answer against its sources before the agent states it or acts on it: every claim marked supported, unsupported or contradicted, with the passage that decides it.",
+  "websiteUrl": "https://xyntherium.com/mcp",
   "repository": {
     "url": "https://github.com/augustbrookz/verify-gate",
     "source": "github",
     "subfolder": "packages/verify-mcp"
   },
-  "version": "1.1.0",
+  "version": "1.4.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@xyntherium/verify-mcp",
-      "version": "1.1.0",
+      "version": "1.4.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "XYN_API_KEY",
-          "description": "Your Xyntherium API key (free: 1,000 checks a month) from https://xyntherium.com/account/api-keys",
+          "description": "Your Xyntherium API key (free: 100 checks a month) from https://xyntherium.com/account/api-keys",
           "isRequired": true,
           "isSecret": true
         }
@@ -32,7 +32,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.xyntherium.com/mcp?src=registry",
+      "url": "https://www.xyntherium.com/mcp?src=registry",
       "headers": [
         {
           "name": "Authorization",

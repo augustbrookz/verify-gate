@@ -51,7 +51,7 @@ import {
   type RunInfo,
   type UnprotectedChange,
 } from '../../../verify-policy/src/index';
-import { RULES_VERSION } from '../../../verify-core/src/index';
+import { DEFAULT_RULES_VERSION } from '../../../verify-core/src/index';
 import { detectSourceChange, documentParityHash } from '../../../verify-parity/src/index';
 import { DocResultStore, ResultCache } from './cache';
 import { globToRegExp, relevantChanges, relevantPatterns } from './changes';
@@ -112,7 +112,7 @@ export interface GateRunResult {
 }
 
 /** Cached verdicts are reused only under the same verification rules and Gate policy. */
-const CACHE_VERSION = `gate-${GATE_VERSION}+rules-${RULES_VERSION}+policy-${POLICY_VERSION}`;
+const CACHE_VERSION = `gate-${GATE_VERSION}+rules-${DEFAULT_RULES_VERSION}+policy-${POLICY_VERSION}`;
 
 async function pool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);

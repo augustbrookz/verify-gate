@@ -1,0 +1,17 @@
+{
+ "suite": "gate-tokens-1",
+ "built": "2026-12-08",
+ "cases_sha256": "3f9c2e512ba1b26ff442c5ebcbd1816664062d5888f9a4690479afee69567472",
+ "cases": 550,
+ "controls": 23,
+ "attacks": 527,
+ "by_family": {
+  "control": 23,
+  "action": 120,
+  "claims": 252,
+  "signatures": 72,
+  "context": 76,
+  "limits": 7
+ },
+ "jcs_check": "015abd7f"
+}

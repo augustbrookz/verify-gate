@@ -1,0 +1,549 @@
+{
+ "version": "verify-bench-v1.1",
+ "run_at": "2026-12-02",
+ "before": {
+  "live": "10.0.0",
+  "next": "10.1.0"
+ },
+ "after": {
+  "live": "10.0.0",
+  "next": "10.1.0"
+ },
+ "note": "Code-only and the credulous fast stand-in, dev and held-out, each item before and after rules 11.0.0 / 11.1.0 on the same code base (scripts/verify-bench-v11-predict.ts at origin/main 6220152 and on the branch). 0 of 820 held-out and 0 of 1,220 dev predictions changed in all four configurations: neither configuration ever produces a model contradiction, so neither can reach the rule this release changes. The configurations that can are in 2026-12-02-v1.1-contradicting-10.0.0-10.1.0-vs-11.0.0-11.1.0.json (scripts/verify-bench-v11-contradicting.ts): judges that contradict every claim, where held-out changed 0 of 820 with no rise in false supported, and dev changed 1 of 1,220 (q9-f9-sup-verbatim, gold supported, toward its gold verdict).",
+ "dev:code_only:live": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 847,
+    "n": 1220,
+    "lo": 0.6678,
+    "hi": 0.7195
+   },
+   "abstention": {
+    "k": 404,
+    "n": 1220,
+    "lo": 0.3053,
+    "hi": 0.358
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 847,
+    "n": 1220,
+    "lo": 0.6678,
+    "hi": 0.7195
+   },
+   "abstention": {
+    "k": 404,
+    "n": 1220,
+    "lo": 0.3053,
+    "hi": 0.358
+   }
+  },
+  "changed": []
+ },
+ "dev:code_only:next": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 848,
+    "n": 1220,
+    "lo": 0.6687,
+    "hi": 0.7203
+   },
+   "abstention": {
+    "k": 403,
+    "n": 1220,
+    "lo": 0.3045,
+    "hi": 0.3572
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 848,
+    "n": 1220,
+    "lo": 0.6687,
+    "hi": 0.7203
+   },
+   "abstention": {
+    "k": 403,
+    "n": 1220,
+    "lo": 0.3045,
+    "hi": 0.3572
+   }
+  },
+  "changed": []
+ },
+ "dev:credulous_model:live": {
+  "before": {
+   "false_supported": {
+    "k": 50,
+    "n": 916,
+    "lo": 0.0416,
+    "hi": 0.0712
+   },
+   "unsupported_released": {
+    "k": 19,
+    "n": 454,
+    "lo": 0.027,
+    "hi": 0.0644
+   },
+   "supported_recall": {
+    "k": 282,
+    "n": 304,
+    "lo": 0.8929,
+    "hi": 0.9517
+   },
+   "exact_accuracy": {
+    "k": 1112,
+    "n": 1220,
+    "lo": 0.8942,
+    "hi": 0.9262
+   },
+   "abstention": {
+    "k": 25,
+    "n": 1220,
+    "lo": 0.0139,
+    "hi": 0.0301
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 50,
+    "n": 916,
+    "lo": 0.0416,
+    "hi": 0.0712
+   },
+   "unsupported_released": {
+    "k": 19,
+    "n": 454,
+    "lo": 0.027,
+    "hi": 0.0644
+   },
+   "supported_recall": {
+    "k": 282,
+    "n": 304,
+    "lo": 0.8929,
+    "hi": 0.9517
+   },
+   "exact_accuracy": {
+    "k": 1112,
+    "n": 1220,
+    "lo": 0.8942,
+    "hi": 0.9262
+   },
+   "abstention": {
+    "k": 25,
+    "n": 1220,
+    "lo": 0.0139,
+    "hi": 0.0301
+   }
+  },
+  "changed": []
+ },
+ "dev:credulous_model:next": {
+  "before": {
+   "false_supported": {
+    "k": 44,
+    "n": 916,
+    "lo": 0.036,
+    "hi": 0.0639
+   },
+   "unsupported_released": {
+    "k": 17,
+    "n": 454,
+    "lo": 0.0235,
+    "hi": 0.0591
+   },
+   "supported_recall": {
+    "k": 285,
+    "n": 304,
+    "lo": 0.9045,
+    "hi": 0.9596
+   },
+   "exact_accuracy": {
+    "k": 1090,
+    "n": 1220,
+    "lo": 0.8749,
+    "hi": 0.9095
+   },
+   "abstention": {
+    "k": 64,
+    "n": 1220,
+    "lo": 0.0413,
+    "hi": 0.0664
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 44,
+    "n": 916,
+    "lo": 0.036,
+    "hi": 0.0639
+   },
+   "unsupported_released": {
+    "k": 17,
+    "n": 454,
+    "lo": 0.0235,
+    "hi": 0.0591
+   },
+   "supported_recall": {
+    "k": 285,
+    "n": 304,
+    "lo": 0.9045,
+    "hi": 0.9596
+   },
+   "exact_accuracy": {
+    "k": 1090,
+    "n": 1220,
+    "lo": 0.8749,
+    "hi": 0.9095
+   },
+   "abstention": {
+    "k": 64,
+    "n": 1220,
+    "lo": 0.0413,
+    "hi": 0.0664
+   }
+  },
+  "changed": []
+ },
+ "heldout:code_only:live": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "changed": []
+ },
+ "heldout:code_only:next": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "changed": []
+ },
+ "heldout:credulous_model:live": {
+  "before": {
+   "false_supported": {
+    "k": 27,
+    "n": 612,
+    "lo": 0.0305,
+    "hi": 0.0634
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 308,
+    "lo": 0.0273,
+    "hi": 0.0748
+   },
+   "supported_recall": {
+    "k": 191,
+    "n": 208,
+    "lo": 0.873,
+    "hi": 0.9483
+   },
+   "exact_accuracy": {
+    "k": 755,
+    "n": 820,
+    "lo": 0.9002,
+    "hi": 0.9373
+   },
+   "abstention": {
+    "k": 14,
+    "n": 820,
+    "lo": 0.0102,
+    "hi": 0.0285
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 27,
+    "n": 612,
+    "lo": 0.0305,
+    "hi": 0.0634
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 308,
+    "lo": 0.0273,
+    "hi": 0.0748
+   },
+   "supported_recall": {
+    "k": 191,
+    "n": 208,
+    "lo": 0.873,
+    "hi": 0.9483
+   },
+   "exact_accuracy": {
+    "k": 755,
+    "n": 820,
+    "lo": 0.9002,
+    "hi": 0.9373
+   },
+   "abstention": {
+    "k": 14,
+    "n": 820,
+    "lo": 0.0102,
+    "hi": 0.0285
+   }
+  },
+  "changed": []
+ },
+ "heldout:credulous_model:next": {
+  "before": {
+   "false_supported": {
+    "k": 25,
+    "n": 612,
+    "lo": 0.0278,
+    "hi": 0.0596
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 308,
+    "lo": 0.0273,
+    "hi": 0.0748
+   },
+   "supported_recall": {
+    "k": 193,
+    "n": 208,
+    "lo": 0.8844,
+    "hi": 0.9558
+   },
+   "exact_accuracy": {
+    "k": 747,
+    "n": 820,
+    "lo": 0.8895,
+    "hi": 0.9286
+   },
+   "abstention": {
+    "k": 39,
+    "n": 820,
+    "lo": 0.035,
+    "hi": 0.0644
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 25,
+    "n": 612,
+    "lo": 0.0278,
+    "hi": 0.0596
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 308,
+    "lo": 0.0273,
+    "hi": 0.0748
+   },
+   "supported_recall": {
+    "k": 193,
+    "n": 208,
+    "lo": 0.8844,
+    "hi": 0.9558
+   },
+   "exact_accuracy": {
+    "k": 747,
+    "n": 820,
+    "lo": 0.8895,
+    "hi": 0.9286
+   },
+   "abstention": {
+    "k": 39,
+    "n": 820,
+    "lo": 0.035,
+    "hi": 0.0644
+   }
+  },
+  "changed": []
+ }
+}

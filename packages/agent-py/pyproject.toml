@@ -1,0 +1,26 @@
+[project]
+name = "xyntherium-agent"
+version = "0.1.0"
+description = "Ask the Xyntherium gate before an agent acts: Xnt.execute() and wrappers for any function, LangGraph nodes, OpenAI Agents tools and MCP tools."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.8"
+dependencies = []
+keywords = ["agents", "gate", "tool-calls", "langgraph", "mcp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://xyntherium.com/docs/gate"
+Source = "https://github.com/augustbrookz/verify-gate/tree/main/packages/agent-py"
+Issues = "https://github.com/augustbrookz/verify-gate/issues"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["xyntherium_agent"]

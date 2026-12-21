@@ -1,15 +1,17 @@
 {
   "name": "xyntherium",
   "version": "0.1.0",
-  "description": "The `xyntherium` command (npx xyntherium init --policy-gate): a thin wrapper around @xyntherium/verify-cli. Evidence support for supplied sources only; not a compliance certification.",
+  "description": "`npx xyntherium init` connects Claude Code, Cursor and VS Code to Xyntherium and runs a first signed check; `npx xyntherium init --policy-gate` and every other command run @xyntherium/verify-cli. Evidence support for supplied sources only; not a compliance certification.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "xyntherium": "bin.mjs"
   },
   "files": [
+    "README.md",
+    "LICENSE",
     "bin.mjs",
-    "README.md"
+    "connect.mjs"
   ],
   "dependencies": {
     "@xyntherium/verify-cli": "0.1.0"

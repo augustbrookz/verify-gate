@@ -39,10 +39,13 @@ describe('verify_answer MCP tool', () => {
   it('is listed with its input schema', async () => {
     const client = await connect((async () => new Response('{}')) as unknown as typeof fetch);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(['verify_answer']);
+    expect(tools.map((t) => t.name)).toEqual(['verify_answer', 'verify_against_document']);
     expect(tools[0].description).toBe(TOOL_DESCRIPTION);
-    expect(Object.keys((tools[0].inputSchema as { properties: object }).properties)).toEqual(['answer', 'sources', 'question', 'mode']);
-    expect(tools[0].annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true, destructiveHint: false });
+    // Since 2026-11-29: research use, privacy and provider choices on every call.
+    const choices = ['allow_research_use', 'private', 'no_ai', 'providers_allow', 'providers_deny', 'providers_preset'];
+    expect(Object.keys((tools[0].inputSchema as { properties: object }).properties)).toEqual(['answer', 'sources', 'question', 'mode', ...choices]);
+    expect(Object.keys((tools[1].inputSchema as { properties: object }).properties)).toEqual(['answer', 'document_text', 'title', 'question', 'mode', ...choices]);
+    for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true, destructiveHint: false });
   });
 
   it('calls /v1/verify and returns a summary plus the structured result', async () => {
@@ -62,6 +65,21 @@ describe('verify_answer MCP tool', () => {
     expect(text.split('\n')[0]).toBe('REVISE: dropped “Annual plans”.');
     expect((res.structuredContent as { request_id: string; verdict: string }).request_id).toBe('req-1');
     expect((res.structuredContent as { verdict: string }).verdict).toBe('revise');
+  });
+
+  it('verify_against_document posts the document as the one source and lists every claim', async () => {
+    let posted: { sources: { id: string; title?: string; text: string }[] } | null = null;
+    const client = await connect((async (_url: string, init: RequestInit) => {
+      posted = JSON.parse(String(init.body));
+      return new Response(JSON.stringify(RESULT), { status: 200 });
+    }) as unknown as typeof fetch);
+    const res = await client.callTool({ name: 'verify_against_document', arguments: { answer: 'a', document_text: 'Annual plans can be refunded within 30 days.', title: 'Terms' } });
+    expect(posted!.sources).toEqual([{ id: 'document', title: 'Terms', text: 'Annual plans can be refunded within 30 days.' }]);
+    const claims = (res.structuredContent as { claims: { status: string; reason: string; source_passage: string | null }[] }).claims;
+    expect(claims.map((c) => c.status)).toEqual(['supported', 'unsupported']);
+    // The passage that decides the status (what the claim drops a condition from); the dropped words are in the reason.
+    expect(claims[1].source_passage).toBe('Annual plans can be refunded within 30 days');
+    expect(claims[1].reason).toMatch(/^drops .Annual plans./);
   });
 
   it('reports API errors as a tool error, not a crash', async () => {

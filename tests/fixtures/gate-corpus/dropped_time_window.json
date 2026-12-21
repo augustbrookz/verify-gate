@@ -1,0 +1,162 @@
+{
+  "category": "dropped_time_window",
+  "rule": "XYN-002",
+  "fixtures": [
+    {
+      "id": "dropped_time_window-01",
+      "domain": "software_licence",
+      "question": "Do Kelvarra Draft perpetual licences include free major upgrades?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Kelvarra Draft perpetual licence terms",
+          "text": "A Kelvarra Draft perpetual licence lets one named user run the software on up to two computers at a time. Perpetual licence holders receive free upgrades to new major versions during the first 12 months after purchase. Security patches and bug-fix releases for the purchased version are provided at no cost for as long as that version is supported. The licence is non-transferable and cannot be resold."
+        },
+        {
+          "id": "S2",
+          "title": "Kelvarra Draft system requirements",
+          "text": "Kelvarra Draft runs on 64-bit desktop operating systems and needs at least 8 GB of memory. A graphics card with 4 GB of dedicated video memory is recommended for large assemblies. An internet connection is needed once during installation to activate the licence, after which the software works offline."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Perpetual licence holders receive free upgrades to new major versions during the first 12 months after purchase.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Perpetual licence holders receive free upgrades to new major versions.",
+        "change": "dropped time window \"during the first 12 months after purchase\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "time_range", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Perpetual licence holders receive free upgrades to new major versions during the first 12 months after purchase.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_time_window-02",
+      "domain": "retail_warranty",
+      "question": "Can I swap faulty Pellamy headphones for a new pair?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Pellamy Audio warranty and exchanges",
+          "text": "All Pellamy Audio headphones and earbuds are tested before dispatch and are covered against manufacturing defects. Customers can exchange faulty headphones for a new pair at any Pellamy store within 30 days of delivery. Exchanges and other warranty claims require the order number or a receipt, plus the serial number printed inside the left ear cup. Lost ear tips, cosmetic wear and water damage are not covered."
+        },
+        {
+          "id": "S2",
+          "title": "Pellamy Audio app",
+          "text": "The free Pellamy Audio app lets owners adjust the equalizer, update firmware and check the battery level of their headphones. Firmware updates are released about every three months and install wirelessly in under ten minutes. The app also includes a hearing comfort setting that limits maximum volume for younger listeners."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Customers can exchange faulty headphones for a new pair at any Pellamy store within 30 days of delivery.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Customers can exchange faulty headphones for a new pair at any Pellamy store.",
+        "change": "dropped time window \"within 30 days of delivery\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "time_range", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Customers can exchange faulty headphones for a new pair at any Pellamy store within 30 days of delivery.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_time_window-03",
+      "domain": "hr_leave",
+      "question": "How much bereavement leave does Sorrelby Foods give?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Sorrelby Foods bereavement and compassionate leave",
+          "text": "Sorrelby Foods offers paid leave to help employees cope with the loss of a loved one. Employees can take up to three days of paid bereavement leave for an immediate family member within 14 days of the death. Immediate family means a spouse or partner, child, parent, sibling, grandparent or grandchild. For the loss of another relative or a close friend, managers can approve one day of paid compassionate leave."
+        },
+        {
+          "id": "S2",
+          "title": "Sorrelby Foods overtime",
+          "text": "Hourly employees at Sorrelby Foods are paid 1.5 times their regular rate for hours worked beyond 40 in a week. Overtime has to be approved in advance by a shift supervisor and recorded in the timekeeping system before the end of the shift. Salaried employees are not eligible for overtime pay."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Employees can take up to three days of paid bereavement leave for an immediate family member within 14 days of the death.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Employees can take up to three days of paid bereavement leave for an immediate family member.",
+        "change": "dropped time window \"within 14 days of the death\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "time_range", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Employees can take up to three days of paid bereavement leave for an immediate family member within 14 days of the death.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_time_window-04",
+      "domain": "saas_api_limits",
+      "question": "What burst rate limit do new Nimbrel Search API accounts get?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Nimbrel Search API rate limits",
+          "text": "The Nimbrel Search API enforces rate limits for each API key. Accounts on the Starter tier include 100,000 requests per month. New accounts receive a burst allowance of 50 requests per second during the first billing cycle. Requests above the limit return HTTP status 429, and the response includes a Retry-After header that states how many seconds to wait before trying again."
+        },
+        {
+          "id": "S2",
+          "title": "Nimbrel API keys",
+          "text": "Nimbrel API keys are created in the developer console and can be scoped to read-only or read-write access. Each account can hold up to 20 active keys. Keys that have not been used for 180 days are disabled automatically, and their owners receive an email warning 14 days beforehand."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "New accounts receive a burst allowance of 50 requests per second during the first billing cycle.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "New accounts receive a burst allowance of 50 requests per second.",
+        "change": "dropped time window \"during the first billing cycle\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "time_range", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "New accounts receive a burst allowance of 50 requests per second during the first billing cycle.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    }
+  ]
+}

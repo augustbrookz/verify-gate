@@ -14,7 +14,7 @@
         "Release recommendation: revise > human_review > cite_required > allow, with max_unsupported 0 and max_unverifiable 0 by default.",
         "Prompts verify-extract-2026-10-15.1 and verify-adjudicate-2026-10-15.1."
       ],
-      "why": "First public version, registered before the first held-out run (docs/benchmark-methodology.md, SHA-256 060dc63d…7457). Six faults found on the dev split before registration were fixed as regression tests; the held-out split was not read.",
+      "why": "First public version, registered before the first held-out run (docs/benchmark-methodology.md, SHA-256 060dc63d\u20267457). Six faults found on the dev split before registration were fixed as regression tests; the held-out split was not read.",
       "benchmark": {
         "dataset": "verify-bench-v1-alpha",
         "split": "heldout",
@@ -72,16 +72,16 @@
     {
       "version": "1.1.0",
       "date": "2026-10-18",
-      "summary": "Catches deadlines and conditions dropped around a verbatim quote, and a claim made firmer than its source (\"may\" → \"will\"); NFKC in span matching.",
+      "summary": "Catches deadlines and conditions dropped around a verbatim quote, and a claim made firmer than its source (\"may\" \u2192 \"will\"); NFKC in span matching.",
       "what_changed": [
         "Deadline phrases are time windows by themselves: \"not later than\", \"in no event later than\", \"no/not earlier than\"; ordinal days (\"the seventh business day\"), business days and billing cycles count as time anchors.",
-        "A time window after a comma (\", within 2 billing cycles\", \", no later than the date listed …\") limits the clause before it, when it names a time.",
+        "A time window after a comma (\", within 2 billing cycles\", \", no later than the date listed \u2026\") limits the clause before it, when it names a time.",
         "A qualifier lying wholly outside a verbatim span is dropped unless the claim restates it word for word; its words turning up elsewhere in the claim no longer count as a restatement.",
-        "A span that stops on a dangling conjunction (\"…as soon as possible, but\") takes the following clause into its context.",
-        "R-TEMPLATE-MODALITY: modal verbs are aligned like values. A claim identical to a source sentence except that it makes firmer what the source leaves open (may/might/can/could → will/must/shall; should → must/shall) is unsupported with failure_reason qualifier_loss and a conflicting modality row. A softer claim than its source is left undecided.",
-        "Span matching applies NFKC per grapheme with exact original offsets (ligatures, full-width forms, compatibility spaces). Superscripts, subscripts, vulgar fractions and enclosed numbers are never folded, so 10² never matches 102."
+        "A span that stops on a dangling conjunction (\"\u2026as soon as possible, but\") takes the following clause into its context.",
+        "R-TEMPLATE-MODALITY: modal verbs are aligned like values. A claim identical to a source sentence except that it makes firmer what the source leaves open (may/might/can/could \u2192 will/must/shall; should \u2192 must/shall) is unsupported with failure_reason qualifier_loss and a conflicting modality row. A softer claim than its source is left undecided.",
+        "Span matching applies NFKC per grapheme with exact original offsets (ligatures, full-width forms, compatibility spaces). Superscripts, subscripts, vulgar fractions and enclosed numbers are never folded, so 10\u00b2 never matches 102."
       ],
-      "why": "The first run of 1.0.0 on the verify-bench v1.1 held-out split released 12 of 154 dropped-deadline and dropped-condition answers as supported. The same pattern on the dev split (18 of 225) traced to the gaps above; each fix was developed and tested on dev only, then frozen before this version's single held-out run. NFKC and the modality rule are requirements of Verify Gate's local mode (exact span validation under Unicode variation; \"may\" → \"will\" fixtures).",
+      "why": "The first run of 1.0.0 on the verify-bench v1.1 held-out split released 12 of 154 dropped-deadline and dropped-condition answers as supported. The same pattern on the dev split (18 of 225) traced to the gaps above; each fix was developed and tested on dev only, then frozen before this version's single held-out run. NFKC and the modality rule are requirements of Verify Gate's local mode (exact span validation under Unicode variation; \"may\" \u2192 \"will\" fixtures).",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -320,7 +320,7 @@
         "Hosted mode holds when more than max_unresolved_ratio (0.5) of material claims the verifier tried stay unresolved.",
         "New installations are report-only (enforcement: report_only); overrides need the verify-gate:override label from a writer plus a reasoned /verify-override comment."
       ],
-      "why": "A gate that blocks good changes gets uninstalled, so out of the box only code-confirmed contradictions and dropped conditions on material claims block, and nothing blocks on a low-confidence model judgement (Master Reference §10).",
+      "why": "A gate that blocks good changes gets uninstalled, so out of the box only code-confirmed contradictions and dropped conditions on material claims block, and nothing blocks on a low-confidence model judgement (Master Reference \u00a710).",
       "benchmark": {
         "dataset": "verify-bench-v1.1 (all published items) + the service test body",
         "split": "heldout",
@@ -337,13 +337,13 @@
       "date": "2026-10-18",
       "summary": "A stated total whose own figures add up is no longer reported as a contradiction, one that does not add up is contradicted by code, and invisible characters in an answer no longer change its sentences or numbers.",
       "what_changed": [
-        "claimComputation (checks.ts): code now recognises three more computations stated inside a claim, each reported pass or fail: a total of two or more figures in the same unit joined by \"and\"/\"plus\", with the cue directly before the total (\"15 days … and 5 days …, for a total of 20 days\"); a difference introduced by a consequence word and followed by more/fewer/less/extra (\"… so the Business plan includes 240,000 more requests\"); and a monthly price over a year (\"$49 per month, so a full year costs $588\"; never when the claim mentions a discount or annual billing). Figures joined by \"or\", mixed units, or a cue elsewhere in the sentence are not read as a computation.",
+        "claimComputation (checks.ts): code now recognises three more computations stated inside a claim, each reported pass or fail: a total of two or more figures in the same unit joined by \"and\"/\"plus\", with the cue directly before the total (\"15 days \u2026 and 5 days \u2026, for a total of 20 days\"); a difference introduced by a consequence word and followed by more/fewer/less/extra (\"\u2026 so the Business plan includes 240,000 more requests\"); and a monthly price over a year (\"$49 per month, so a full year costs $588\"; never when the claim mentions a discount or annual billing). Figures joined by \"or\", mixed units, or a cue elsewhere in the sentence are not read as a computation.",
         "A wrong stated computation whose operand is in a passage is contradicted by code (R-ARITH-CONTRADICTED, arithmetic_error), as the existing percent, discount and unit-price checks already were.",
         "finishSupport: a claim figure that is the result of a computation code recomputes from values in the cited evidence (the claim's own stated computation, or the model's arithmetic when the claim carries a computation cue) is derived, not a different value for the same fact: it no longer yields number_mismatch or unsupported_detail. Without a computation cue the conflict stands: model arithmetic cannot explain away \"60 days\" against \"30 days\".",
         "Segmentation (sentences.ts) treats zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF) as whitespace: \". \\u200bThe\" ends a sentence like \". The\", clause breaks see through them, and sentence ranges are trimmed of them.",
         "Number and date extraction (numbers.ts, foldSpaces) reads no-break, thin and zero-width spaces as plain spaces one for one, so \"5\\u00a0business days\" is five business days and offsets into the original text are unchanged; multi-word units (business days, calendar days) accept any run of whitespace."
       ],
-      "why": "The Verify Gate regression corpus (tests/fixtures/gate-corpus, 20 categories) found that every arithmetic control (a total that adds up) was blocked in local mode: \"15 days … and 5 days …, for a total of 20 days\" with its declared source quote came back contradicted (20 days against 15 days), a deterministic false block, while the wrong total (25 days) only warned. In hosted mode the same happened through the model path. The corpus's Unicode-noise check found that a zero-width space after a full stop merged two sentences and that a no-break space detached \"business days\" from its number. Developed against the corpus and the dev split only: the verify-bench v1.1 + v1-alpha dev output (n=1220) is byte-identical before and after (no item states a total or carries these characters), and the 2041-item flag-off response snapshot is unchanged.",
+      "why": "The Verify Gate regression corpus (tests/fixtures/gate-corpus, 20 categories) found that every arithmetic control (a total that adds up) was blocked in local mode: \"15 days \u2026 and 5 days \u2026, for a total of 20 days\" with its declared source quote came back contradicted (20 days against 15 days), a deterministic false block, while the wrong total (25 days) only warned. In hosted mode the same happened through the model path. The corpus's Unicode-noise check found that a zero-width space after a full stop merged two sentences and that a no-break space detached \"business days\" from its number. Developed against the corpus and the dev split only: the verify-bench v1.1 + v1-alpha dev output (n=1220) is byte-identical before and after (no item states a total or carries these characters), and the 2041-item flag-off response snapshot is unchanged.",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -449,7 +449,7 @@
       "what_changed": [
         "Excessive-unresolved hold (XYN-006): counts only claims the hosted verifier tried and could not decide. A claim it classified (comparative, out_of_scope, conflicting_sources) is an XYN-005 warning, not a check that could not complete; a one-sentence answer with an industry comparison no longer holds the pull request.",
         "Wrong citation (XYN-004): raised only for a decided claim (supported, contradicted or unsupported), and deterministic only when that decision was. A claim code could not settle no longer blocks as 'cites a passage that does not support it' (unknown), and a model-decided one warns unless model_findings: block. A missing required citation is still read off the answer and still blocks.",
-        "Case evaluator (evaluate.ts): when hosted mode sends an expected claim's sentence to the engine and the engine splits it into clauses, every clause is kept as a claim of that expected claim. Before, only the first clause was kept, so a wrong second clause (\"…, so the Business plan includes 225,000 more requests\") was dropped and the case could pass.",
+        "Case evaluator (evaluate.ts): when hosted mode sends an expected claim's sentence to the engine and the engine splits it into clauses, every clause is kept as a claim of that expected claim. Before, only the first clause was kept, so a wrong second clause (\"\u2026, so the Business plan includes 225,000 more requests\") was dropped and the case could pass.",
         "evaluate.ts and claims.ts join defaults.ts and policy.ts in the gate_policy manifest: they decide which claims the policy sees."
       ],
       "why": "Found by the Verify Gate regression corpus: two external-comparison fixtures held instead of warning, a correctly cited claim code could not settle blocked as a wrong citation, and the hosted arithmetic fixture passed a wrong difference because its clause was dropped. Precision first: nothing blocks on a finding the check did not establish.",
@@ -473,7 +473,7 @@
         "Major under this file's policy: it can flip a claim from unsupported to supported, so it can release an answer an earlier version held back. A condition absent from the answer clause is still flagged, unchanged.",
         "1.1.0, 1.2.0 and 1.3.0 were never released; under our versioning policy they would have been major versions, and they are folded into 2.0.0."
       ],
-      "why": "The production smoke check on 2026-10-18 (the /verify demo) flagged \"Approved refunds are returned to the original payment method.\" for dropping \"within 5–10 business days\": the extractor had returned that fragment beside the full sentence, which the answer states with the window. On the dev split only (verify-bench v1.1 dev + v1-alpha dev, n=1220) the same pattern appears with code's own clause split: 2 of 218 qualifier-loss claims, both on gold-supported items (a split at \", and\" inside a parenthesis, and at \", but no later than\" after a leading condition). Dev before → after: supported recall 208/304 = 68.4% [63.0–73.4] → 210/304 = 69.1% [63.7–74.0]; false-supported 1/916, qualifier-loss detection 225/226, contradiction detection 389/429 and abstention 405/1220 unchanged. Regression fixture: packages/verify-core/test/fragment-answer-context.test.ts (the production case, plus a condition in another clause and a condition absent from the answer, both still flagged).",
+      "why": "The production smoke check on 2026-10-18 (the /verify demo) flagged \"Approved refunds are returned to the original payment method.\" for dropping \"within 5\u201310 business days\": the extractor had returned that fragment beside the full sentence, which the answer states with the window. On the dev split only (verify-bench v1.1 dev + v1-alpha dev, n=1220) the same pattern appears with code's own clause split: 2 of 218 qualifier-loss claims, both on gold-supported items (a split at \", and\" inside a parenthesis, and at \", but no later than\" after a leading condition). Dev before \u2192 after: supported recall 208/304 = 68.4% [63.0\u201373.4] \u2192 210/304 = 69.1% [63.7\u201374.0]; false-supported 1/916, qualifier-loss detection 225/226, contradiction detection 389/429 and abstention 405/1220 unchanged. Regression fixture: packages/verify-core/test/fragment-answer-context.test.ts (the production case, plus a condition in another clause and a condition absent from the answer, both still flagged).",
       "benchmark": {
         "dataset": "verify-bench-v1.1",
         "split": "heldout",
@@ -676,6 +676,2573 @@
           }
         },
         "note": "Single held-out run after freezing (commit b9eed1c). Every held-out metric is unchanged from 2.0.0, and 0 of 2,040 predictions changed: the benchmark has no trailing-exception item that decides a verdict. Model-based methods have not yet been run on this benchmark. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "track": "verification",
+      "date": "2026-10-25",
+      "summary": "Five false-positive root causes found by a customer\u2019s agent pipeline (the Agent Factory) against production: \"24 hours a day\" and \"$29 a week\" are one value and a rate, not two values; \"No.\" answering an FAQ question ends its sentence and does not negate the next one; a model's multi-sentence quote lends a claim only the sentences about it; passages that state the same fact in other words agree, they do not conflict; an answer sentence that is a source sentence word for word is released whatever the extractor made of it.",
+      "what_changed": [
+        "numbers.ts: \"a\"/\"an\" + a unit straight after a quantity (\"24 hours a day\", \"$29 a week\", \"3 times a month\") is that quantity's rate (rateAfter already read it), not a second quantity of one day or one week.",
+        "qualifiers.ts: a frequency phrase in the source (\"a day\", \"per week\", \"weekly\", \"twice a month\") is compared with the claim's frequency as a whole phrase (frequencyKey), never by the digits inside it; one that sits right after a value is handled with that value's rate, not as a separate restriction; \"annually / yearly / monthly / weekly / daily / quarterly\" directly before a plain noun (\"weekly subscription\") is attributive, not a restriction on the predicate; \"in US\" before \"dollars\", \"cents\", \"currency\" or \"funds\" is not a geographic scope; \"no\" straight before punctuation is an answer of its own, not a negation of what follows (NOT_NEGATION_RE), and a \"?\u2026 No.\" pair negates the question's content (polarityCount, used by the polarity checks).",
+        "sentences.ts: \"No.\" is the abbreviation (numero) only before a figure; before a capitalised word it ends its sentence.",
+        "templates.ts: \"no\" straight before punctuation is not a negation word, so a sentence after \"A: No.\" is not reported as negated.",
+        "rules.ts: the context a claim's qualifiers are read from a model's quote is the quote's sentences that share at least a third of the claim's content words, with the clause context rebuilt from that range (an attached limiting sentence still counts); when every sentence shares less, the whole quote stands. A model's conflicting_sources is checked in code (passagesAgree): located passages with no differing value, date or opposite polarity over shared content agree, and the claim is then judged against them as support (finishSupport, score lowered by 0.1); a real difference still returns conflicting_sources.",
+        "engine.ts: an answer sentence that is a source sentence word for word decides every claim taken from it that was not supported: the claim is decided again on the sentence (R-ANSWER-SENTENCE-VERBATIM:<rule>) and the sentence's verdict stands when it is supported; when the sentence is not supported (it stops short of a condition: verbatim qualifier loss) the original finding stands. Runs before the 2.0.0 answer-clause rule.",
+        "Major under this file's policy: every fix moves a verdict toward release. Nothing code caught is released: on v1.1 dev + held-out 1 of 2,040 predictions changed (s6-f3-sup-second, gold supported, unverifiable \u2192 supported); the rules-next backlog pins, the Gate corpus local expectations and the regression gate's credulous-model rates are unchanged; the Group C controls under an always-supportive stand-in model are identical before and after.",
+        "Fixtures: tests/verify/agent-factory-regression.test.ts (prebuild gate): Groups A, B, C, E of bench-private/agent-factory-2026-10-25/cases.json through the engine with a deterministic stand-in model, plus a minimal pair per root cause; packages/verify-core/test/fragment-answer-context.test.ts accepts the new rule id. Flag-off snapshot re-recorded: 37 of 2,041 response bodies changed (rule ids, deduplicated qualifier rows, the one verdict above)."
+      ],
+      "why": "On 2026-10-25 a customer\u2019s agent pipeline (the Agent Factory) ran its website assistant against production /v1/verify (fast mode): paraphrases that kept every condition were refused 4 of 4, three character-for-character copies of source sentences were refused (one contradicted / number_mismatch on \"24 hours a day\", two qualifier_loss on verbatim plan lines), and a fact phrased twice in the sources came back conflicting_sources. The cases, with every source text as sent, are in bench-private/agent-factory-2026-10-25/ (docs/rules-3.0-plan.md has the root causes). Reproduced in code with the production extractor's claims and a deterministic stand-in model (repro.ts), fixed on dev material only, then frozen before fresh set #3 (bench-private/fresh-3, pre-registered in docs/kill-criteria.md: no rise in false approvals over rules 2.1.0 on the same set, Group C fails 100%, Groups A and B pass, Group E does not regress, sent-to-a-person \u2264 30%). Disclosure: the fresh-3 templates were written by the same person after the fix, with frequency phrases included so the set can show a loosening there.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 264,
+            "n": 820,
+            "lo": 0.2909,
+            "hi": 0.3547
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7509
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2898,
+            "hi": 0.3535
+          }
+        },
+        "note": "Single held-out run after freezing (packages/verify-bench/results/2026-10-25-v1.1-code-only-rules-3.0.0.json). Against 2.1.0: supported recall 143 \u2192 144 of 208, abstention 264 \u2192 263 of 820, every other metric identical; 1 of 2,040 dev + held-out predictions changed (a gold-supported item, unverifiable \u2192 supported). Model-based methods have not been run on this benchmark. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "4.0.0",
+      "track": "verification",
+      "date": "2026-10-26",
+      "summary": "How code reads a model's adjudication: a proposed qualifier must be a restriction code can recognise (a whole clause is a statement); the claim's values are checked against the one cited sentence about the claim, and a time window in another cited sentence is another fact's window; polarity is read on that sentence, not on a quote that runs into the next one. The code-only path is unchanged.",
+      "what_changed": [
+        "qualifiers.ts (isRestrictionPhrase): a model-proposed qualifier counts only if it is a short noun phrase with no verb (\"annual plans\"), opens like a restriction with no verb (\"within the contiguous United States\", \"for orders over $50\"), or is read by code as a condition, time window or scope over most of its length (\"for members of the loyalty program\", \"unless the delay was reported in advance\"). A clause such as \"Every plan is a weekly subscription\" or \"Cancel anytime; service runs through the paid week.\" is ignored. A proposal may exist anywhere in the model's quotes (compareQualifiers' proposalScope), not only in the narrowed context.",
+        "rules.ts (selectContexts, secondaryDropped): under a supported verdict the claim's values and the restrictions on them are read from ONE cited sentence, the one sharing most of the claim's content (ties: the sentence stating a value the claim states, then the span marked supports, then the first); a span marked conflicts is admitted to the choice when it covers at least half the claim's content. The other cited sentences lend only a dropped restriction that carries no value, or a time window when the claim states none.",
+        "rules.ts (finishSupport, narrowedContext): the polarity check reads the cited sentence about the claim rather than the whole quote; when a quote is narrowed, a bare \"A: No.\" / \"Yes.\" stays with the question it answers.",
+        "Major under this file's policy: verdicts can move toward release on the model path. The code-only path is byte-identical: 0 of 2,040 v1.1 dev + held-out predictions changed and every held-out metric is identical to 3.0.0; the flag-off snapshot, the Gate corpus expectations, the backlog pins and the regression gate's dev rates are unchanged.",
+        "Fixtures: tests/verify/agent-factory-regression.test.ts, \"Group B on the model path\": the five adjudications production's fast model returned for Group B on 2026-10-26 (spans and proposals as logged) decided in code, plus controls (a claim whose window differs from the sentence about it, even when a second cited sentence carries its number; a claim with no window that drops a cited one; proposed \"for members \u2026\" and \"annual plans\" the claim drops)."
+      ],
+      "why": "Rules 3.0.0 released Groups A and E and refused Group C on production, but Group B (paraphrases that keep every condition) still came back revise on the full path. The model's verdict was supported each time; the refusal came from code reading its adjudication: whole clauses proposed as qualifiers (B1, B4), a quote running into a negated next sentence (B2), evidence roles mislabelled (B2) and a second cited sentence's window read as a different value for the claim (B2b). docs/rules-4.0-plan.md has each case. The pre-registered bar (docs/kill-criteria.md, \"Verify rules 4.0.0\") is on the model path, because a code-only fresh set cannot measure a change the code-only path does not take: v1.1 held-out through the credulous adjudicator, 4.0.0 against 3.0.0, run once each after freezing, plus production's own adjudications and the controls as fixtures.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7509
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2898,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7509
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2898,
+            "hi": 0.3535
+          }
+        },
+        "note": "Single held-out code-only run after freezing (packages/verify-bench/results/2026-10-25-v1.1-code-only-rules-4.0.0.json): identical to 3.0.0 on every metric and every prediction, as the change does not touch the code-only path. The model-path measurement (credulous adjudicator on held-out, 4.0.0 against 3.0.0) is recorded in docs/kill-criteria.md. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "6.0.0",
+      "track": "verification",
+      "date": "2026-10-29",
+      "summary": "Two field reports from Daniel Twum. A paraphrase that keeps every condition is no longer called \"not in the sources\": a model that finds no passage is shown the source sentence that carries the claim's figures and key words, and code checks what it quotes; with nothing confirmed, the claim is a possible paraphrase with that sentence shown. A fragment the extractor cut from an answer sentence is decided on the sentence. Long requirements documents are split into one source per labeled requirement, retrieval uses the question and prefers the requirement a claim names, and a claim citing the wrong requirement is a citation mismatch. Code fixes found on the dev sets: option lists and negative figures, \"select\" as an interface verb, absence claims, negated modals, table rows, quoted messages, comparative bounds, widening phrases, other clauses and other requirements, units, rival passages, recorded changes, and British spellings. Shipped as the engine variant 'next' behind the verify_rules_next flag, which is OFF: the field case and both benchmark bars hold and no wrong SRS answer is released, but faithful SRS held-out answers flagged fell from 10 to 4\u20135 of 14, above the briefs' bar of 2. Production stays on 4.0.0, and with the flag off every response is the 4.0.0 rules byte for byte.",
+      "what_changed": [
+        "engine.ts (entailment step, R-ENTAILMENT, R-POSSIBLE-PARAPHRASE; candidates.ts): when the model finds no passage (no_supporting_span or model_abstained) and a source sentence states every figure and date the claim states and 70% of its key words (85% with no figures), the model is shown that sentence alone and asked again, in fast mode too (strong tier in full mode). Only code-confirmed outcomes are taken: support with every material qualifier decided, a located dropped condition, a code-confirmed contradiction. Otherwise the claim is unverifiable / possible_paraphrase with the candidate sentence as its span. Verify no longer returns \"not in the sources\" with no passage when such a sentence exists.",
+        "engine.ts (R-ANSWER-SENTENCE): a claim the extractor cut from an answer sentence (60% of its words in the sentence) that found no passage, is a possible paraphrase, or dropped a condition the sentence states, is decided again on the sentence when a source sentence carries the sentence's figures and key words. The sentence's verdict is taken only when it is support code confirmed and covers 70% of the sentence's words.",
+        "engine.ts, retrieve.ts, locators.ts (question-aware and requirement-anchored retrieval; R-ANCHORED, R-ANCHOR-ELSEWHERE; citation mismatch): the question and the claim's answer sentence count half in passage scoring; a sentence inside a requirement or section the claim names is strongly preferred. A claim naming a requirement or section whose deciding passages are all elsewhere is shown the named passage; a condition found only outside it is not reported as dropped (unverifiable / needs_review instead). A supported claim whose answer sentence names a requirement or section other than the one its support comes from has citation status mismatch, and the answer is revised.",
+        "sections.ts (requirement units, with the flag): a section whose requirements carry labels (FR-, NFR-, ENG-, DP-, REQ-\u2026) becomes one source per requirement (\"9.10:FR-082\", cited as \"Section 9.10, FR-082\"). A label is an ID that starts a line, list item, table row or requirement statement; an ID inside a sentence is a reference. The requirement a quote belongs to is read the same way, and the evidence's own sentence naming the cited requirement agrees with the citation.",
+        "numbers.ts, rules.ts (V05): a minus sign before a figure makes it negative; a passage listing the claim's value among alternatives (\"-14 LUFS (default), -23 LUFS, or off\") is not a contradiction and is judged as support, and a claim naming the default must name the value marked default. \"500 ms\" and \"4 s\" are durations; \"a second vehicle\" is the ordinal; a bare table figure matches a count whose noun the row names.",
+        "qualifiers.ts (V03, V01): \"select\"/\"selected\" hedge a scope only as a determiner before a plural noun. Under negation on both sides, \"shall not\", \"must not\", \"may not\", \"can never\" and \"will never\" are one modality. Quoted text (\"Card not accepted\") and \"no/not \u2026-er than\" bounds are not negation. Widening phrases (\"in any direction, on any route\") and vacuous ones (\"as applicable\", a format adjunct) are not restrictions.",
+        "rules.ts (V09, R-NEGATION-EVIDENCE-MISSING): a claim that something is absent is supported only by a passage stating the absence (or an exclusive \"only\") or one under a heading that scopes it out (\"Out of scope\", \"Not supported\", \"Limitations\"); otherwise unverifiable / needs_review. An absence claim cited to an item under such a heading is not a polarity flip.",
+        "rules.ts (contexts): table rows are sentences; a trailing clause with its own verb that carries under a third of the claim's words, a coordinated \"and shall \u2026\" predicate and a participle in a series are other facts; another cited passage lends a condition only when it refers back, carries half the claim's words in the same requirement, or (from another source) explicitly limits the claim's subject. Model-proposed qualifiers count only in those passages.",
+        "rules.ts (R-RIVAL-PASSAGE, R-CHANGED-FROM-TO): a single-figure claim is unverifiable / conflicting_sources when another sentence mostly about the same subject states a different figure of the same kind (compatible bound, no opposite relation word). A passage recording a change (\"raised from 24 to 72 hours (REQ-FUN-019)\") about the claim's own requirement makes the old value superseded. Comparisons with words before the comparison class (\"lower than those charged by most other insurers\") are external comparatives.",
+        "text.ts: British and American spellings fold together on both sides of every comparison (licence/license, behaviour/behavior, colour/color, -ise/-ize, centre/center, catalogue/catalog\u2026); doubled consonants (cancelled/canceled) already met through the stemmer.",
+        "profile.ts: every change above runs only under the 'next' profile, set by the engine around each synchronous rules call. With the flag off (variant 'live', stamped 4.0.0) 0 of 4,080 engine responses differ from 4.0.0 (verify-bench v1.1 dev and held-out, code-only and credulous).",
+        "Major under this file's policy: verdicts can move toward release on the model path. Regression tests: tests/verify/field-rfe-1233.test.ts (rfe-1233-refund-paraphrase, field case reported by Daniel Twum: every surface and mode, both production splits, a silent model), packages/verify-core/test/rules-6.0.test.ts, and tests/verify/field-rfe-1252-vidcut.test.ts (rfe-1252-vidcut-v01 \u2026 v10, field cases reported by Daniel Twum; runs only where the private fixtures are present)."
+      ],
+      "why": "Daniel Twum's RFE-1233 (28 Oct 2026): a paraphrase of a refund policy that kept every condition came back \"not in the sources\" with no passage through MCP in fast mode; production's two extraction splits reproduce on 4.0.0 in every sample, fast and full. RFE-1252: ten VidCut answers checked against a long SRS; three faithful answers came back revise (an option list read as a contradiction, an interface verb read as a dropped condition, a condition from another requirement) and retrieval missed the named requirement on others. The SRS dev set showed the same code defects at scale: 20 of 25 faithful answers flagged in fast mode on 4.0.0. docs/rules-6.0.md has each root cause.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7509
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2898,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Single held-out run after freezing at 9c459db. Code-only (packages/verify-bench/results/2026-10-29-v1.1-code-only-rules-6.0.0.json): identical to 4.0.0 on every held-out metric; the code-only path changes only where a model is consulted. Model path, credulous stand-in (every claim supported, quoting the closest sentence; 2026-10-29-v1.1-heldout-compare-4.0.0-vs-6.0.0.json), 4.0.0 \u2192 6.0.0: false supported 28/612 [3.2\u20136.5%] \u2192 26/612 [2.9\u20136.2%]; unsupported released 15/308 [3.0\u20137.9%] \u2192 15/308 [3.0\u20137.9%]; supported recall 196/208 [90.2\u201396.7%] \u2192 200/208 [92.6\u201398.0%]; exact accuracy 760/820 [90.7\u201394.3%] \u2192 754/820 [89.9\u201393.6%]; abstention 7/820 [0.4\u20131.8%] \u2192 31/820 [2.7\u20135.3%] (unsupported claims with a close sentence are now possible paraphrases). One item newly called supported under the stand-in (s4-a9), three external comparatives no longer (s3-f3, s5-f1, s6-f3). SRS held-out with production models: docs/rules-6.0.md. 95% Wilson intervals. SRS held-out (40 items, production models; docs/rules-6.0.md): wrong-number answers caught 8 of 8 and wrong answers released 0 of 26 for both versions in every configuration; faithful answers flagged 10 of 14 (4.0.0) \u2192 4 of 14 (6.0.0, excerpt context) and 5 of 14 (whole document, requirement units): the briefs' bar of 2 is not met, so the flag stays off."
+      }
+    },
+    {
+      "version": "6.1.0",
+      "track": "verification",
+      "date": "2026-11-02",
+      "summary": "The released rules (variant live): 4.0.0 plus two condition checks that hold in every mode: a restriction stated as the sentence or list items right after the supporting sentence is a dropped condition when the answer states none of it; and without the strong tier, a condition code could not confirm is never called preserved on the fast model's word.",
+      "what_changed": [
+        "engine.ts (followingRestrictionCheck, rules.ts followingRestrictions / restatesRestriction): a supported claim whose supporting sentence is restricted by the sentence or list items right after it is a dropped condition when the answer states none of it (R-FOLLOWING-RESTRICTION, qualifier_loss, the restriction quoted). What attaches, in the same paragraph only: a restriction that refers back (\"This applies only to \u2026\", \"The offer is limited to \u2026\"), one that leads with only / except / unless, and an exclusion that names its own group (\"Basic Economy fares are not eligible\", \"- Final-sale items are excluded\") after a sentence whose subject is not already scoped. Code decides it, so it holds with no model, fast or strict.",
+        "engine.ts (finalizeWithoutStrong): without the strong tier (fast mode, or a failed or unaffordable strong call), a condition the source states that code could not find in the claim is no longer marked preserved on the fast model's word; the claim is unverifiable, needs review (R-CONDITION-UNCONFIRMED). Fast mode skips escalation, not condition checks.",
+        "Not acted on, reported as a maybe: a requirement sentence (\"must\", \"is required\") and an exclusion after an already-scoped sentence. On the dev split a requirement rule flagged 7 faithful answers (regulatory text follows a rule with separate obligations that carry their own deadlines) and the scope-blind exclusion flagged faithful answers about one group excluding another; both were withdrawn before freezing."
+      ],
+      "why": "Daniel Twum's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Single held-out run after freezing (packages/verify-bench/results/2026-11-02-v1.1-heldout-compare-6.1.0-vs-6.2.0.json). Code-only: identical to 4.0.0 on every response (tests/verify/freshness-nonregression.test.ts compares all 2,041 v1.1 dev and held-out responses byte for byte; none changed). Model path, credulous fast stand-in (every claim supported, quoting the closest sentence; no strong tier), 4.0.0 \u2192 6.1.0: false supported 28/612 [3.2\u20136.5%] \u2192 27/612 [3.0\u20136.3%]; unsupported released 15/308 [3.0\u20137.9%] \u2192 14/308 [2.7\u20137.5%]; supported recall 196/208 [90.2\u201396.7%] \u2192 189/208 [86.2\u201394.1%]; exact accuracy 760/820 [90.7\u201394.3%] \u2192 753/820 [89.8\u201393.5%]; abstention 7/820 [0.4\u20131.8%] \u2192 15/820 [1.1\u20133.0%]. No rise in false supported (the bar for model-path changes). The cost, stated plainly: under a model that calls everything supported, 7 faithful held-out answers whose source condition code could not confirm now go to a person instead of being released. Production probes (16, tests/fixtures/field/fast-mode-dropped-conditions.json): 5 released as SEND in both modes before; the result after deploy is in docs/rules-6.1.md. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "6.2.0",
+      "track": "verification",
+      "date": "2026-11-02",
+      "summary": "The candidate behind verify_rules_next (variant next): 6.0.0 plus two condition checks that hold in every mode: a restriction stated as the sentence or list items right after the supporting sentence is a dropped condition when the answer states none of it; and without the strong tier, a condition code could not confirm is never called preserved on the fast model's word.",
+      "what_changed": [
+        "engine.ts (followingRestrictionCheck, rules.ts followingRestrictions / restatesRestriction): a supported claim whose supporting sentence is restricted by the sentence or list items right after it is a dropped condition when the answer states none of it (R-FOLLOWING-RESTRICTION, qualifier_loss, the restriction quoted). What attaches, in the same paragraph only: a restriction that refers back (\"This applies only to \u2026\", \"The offer is limited to \u2026\"), one that leads with only / except / unless, and an exclusion that names its own group (\"Basic Economy fares are not eligible\", \"- Final-sale items are excluded\") after a sentence whose subject is not already scoped. Code decides it, so it holds with no model, fast or strict.",
+        "engine.ts (finalizeWithoutStrong): without the strong tier (fast mode, or a failed or unaffordable strong call), a condition the source states that code could not find in the claim is no longer marked preserved on the fast model's word; the claim is unverifiable, needs review (R-CONDITION-UNCONFIRMED). Fast mode skips escalation, not condition checks.",
+        "Not acted on, reported as a maybe: a requirement sentence (\"must\", \"is required\") and an exclusion after an already-scoped sentence. On the dev split a requirement rule flagged 7 faithful answers (regulatory text follows a rule with separate obligations that carry their own deadlines) and the scope-blind exclusion flagged faithful answers about one group excluding another; both were withdrawn before freezing."
+      ],
+      "why": "Daniel Twum's test generator labels \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". On production (2026-11-02, rules 4.0.0 live) the gate corpus's 12 dropped-condition fixtures were caught in both modes (24 of 24 runs each), but 5 of 16 new probes in the shapes code cannot settle on its own (tests/fixtures/field/fast-mode-dropped-conditions.json) were released as SEND in BOTH modes, the same five: the answer repeated a source sentence word for word and a restriction followed it as its own sentence or list items, which the verbatim rule never read. Separately, fast mode turned conditions code could not confirm into \"preserved\" on the fast model's word, a path strict mode sends to the strong tier. The bar: a dropped condition never produces allow/SEND, in any mode.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "qualifier_loss_named": {
+            "k": 145,
+            "n": 154,
+            "lo": 0.8927,
+            "hi": 0.969
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Single held-out run after freezing (packages/verify-bench/results/2026-11-02-v1.1-heldout-compare-6.1.0-vs-6.2.0.json). Code-only: identical to 6.0.0 on every response (tests/verify/freshness-nonregression.test.ts, all 2,041 v1.1 responses byte for byte). Model path, credulous fast stand-in, 6.0.0 \u2192 6.2.0: false supported 26/612 [2.9\u20136.2%] \u2192 25/612 [2.8\u20136.0%]; unsupported released 15/308 [3.0\u20137.9%] \u2192 14/308 [2.7\u20137.5%]; supported recall 200/208 [92.6\u201398.0%] \u2192 193/208 [88.4\u201395.6%]; exact accuracy 754/820 [89.9\u201393.6%] \u2192 747/820 [89.0\u201392.9%]; abstention 31/820 [2.7\u20135.3%] \u2192 39/820 [3.5\u20136.4%]. No rise in false supported; 7 faithful answers go to a person instead of being released under the credulous stand-in. The flag stays off (docs/rules-6.0.md). 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "7.0.0",
+      "track": "verification",
+      "date": "2026-11-30",
+      "summary": "The released rules (variant live): 6.1.0 plus fixes for false alarms on long regulatory text, found on FAA Airworthiness Directives: an AD's number is not a date, a claim naming the cited document by its own number reads as \"this AD\", names are not scopes, replaced quoted text and \"required by this AD\" are not conditions, Federal Register typesetting matches in quotes, and a part number one character off the cited one is a different value.",
+      "what_changed": [
+        "numbers.ts (extractDates, isCalendarDate, DOCUMENT_NUMBER_LABEL): a token written like an ISO date is a date only when it is a calendar day and is not labeled as a document number. \"AD 2026-24-03\" (month 24) and \"AD 2025-08-06\" are identifiers, never dates, so a claim naming an AD no longer \"gives a different date\" than the passage.",
+        "numbers.ts (ownDocumentNumbers, readOwnDocumentNumbers) and rules.ts (decideWithModel): a claim that names the cited document by its own number (in the source's title, \"FAA AD 2026-24-07 (91 FR 76631)\", or as the number its text opens with) reads as \"this AD\" against that document, so the number's digits are not figures \"not found in the cited evidence\". Only the cited document's own number: any other number is compared as before, and a wrong AD number is still caught.",
+        "numbers.ts (lookalikeCodes) and rules.ts: a part, model or document code the claim states that the cited evidence does not, next to one in the evidence that differs by one or two characters (\"70115B010002\" against \"70115B010001\"), is a different value (R-VALUE-CONFLICT-IN-SUPPORT). Before, such codes were not compared at all.",
+        "qualifiers.ts (insideName): a place or scope word inside a capitalized name is part of the name, not a scope: \"CFM International\", \"International Validation Branch\", \"in European Union Aviation Safety Agency\". Lower-case and sentence-initial uses are unchanged.",
+        "qualifiers.ts (supersededQuotes): text a source quotes in order to replace it (\"specifies ``Within 12 months \u2026'', this AD requires replacing that text with ``Within 30 days \u2026''\"; \"by striking \\\"\u2026\\\" and inserting \\\"\u2026\\\"\") states no condition of the source.",
+        "qualifiers.ts (REQUIRED_REFERENCE): \"required by this AD\", \"required by paragraph (\u2026)\", \"the required actions\" and \"(required for compliance)\" say where an obligation comes from, not a condition. Other uses of \"require\" are unchanged; \"required by this subpart\" is kept as before (on the dev split it is what keeps a credulous model from releasing an unrelated claim).",
+        "normalize.ts (normalizeWithMap): no space after a hyphen where a line wrap split a word (\"fire- resistant\", \"CFM56- 7B22\", \"CF- 2025-20\"); two single quotes or backticks are one double quote (the Federal Register's ``\u2026''); Federal Register page markers (\"[[Page 30158]]\") read as a space. A free-standing dash (\"plan - 30-day\") is left as it is.",
+        "spans.ts (locateQuote, tier 3): a second punctuation-tolerant pass reads a hyphen as a space on both sides, so a designation list a line wrap respaced (\"-700C, - 800, and-900ER\") meets its clean form. It only adds matches, under the same edit cap."
+      ],
+      "why": "The aviation demo's first run (2026-11-30, docs/aviation-demo.md) flagged all 25 faithful summaries of FAA Airworthiness Directives. Production's own per-claim rule ids show the flags came from code after the model had found support: R-UNSUPPORTED-DETAIL 142, R-VALUE-CONFLICT-IN-SUPPORT 137 + 31 date mismatches, R-QUALIFIER-LOSS 83. Replayed on the exact text with a model that supports each claim with the passage production showed, code alone blocked 135 of the 152 claims Verify doubted in faithful summaries. 105 of the 152 named the AD by its own number. The first aviation set is spent: these are fixes, each pinned with the failing text in tests/verify/technical-text-false-alarms.test.ts, not a result. The Nov 30 verify_claim fix (verdict_basis \"whole_claim\", lib/mcp/claim-tool.ts) is in the tool's output layer and never reached this path; the failing claims were whole sentences anyway.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 6.1.0 \u2192 7.0.0, each item run before and after on the same code base: 0 of 820 predictions changed, code-only and with the credulous fast stand-in (every claim supported, quoting the closest sentence). Credulous: false supported 27/612 [3.0\u20136.3%] \u2192 27/612 [3.0\u20136.3%]; unsupported released 14/308 [2.7\u20137.5%] \u2192 14/308 [2.7\u20137.5%]; supported recall 189/208 [86.2\u201394.1%] \u2192 189/208 [86.2\u201394.1%]. Dev split (1,220 items): 0 predictions changed in either method. No rise in false supported (the bar). On the spent aviation set (replay, not a measurement): code alone now blocks 27 of those 152 claims (it blocked 135); every claim carrying a changed number is still refused (27 of 27, up from 25: the two one-character part-number changes were released before); 14 altered summaries that code had 'caught' only through the AD-number and name false alarms are no longer caught by code alone (in each, no flag was on the dropped condition). Code-only responses: 10 of 2,041 v1.1 responses changed, all in provenance qualifier rows (\"required by paragraph\" no longer listed as a condition; in three, the condition the claim dropped is now named instead); no verdict, span, reason or release changed; the freshness snapshot is re-recorded with this version. Results file: packages/verify-bench/results/2026-11-30-v1.1-compare-6.1.0-6.2.0-vs-7.0.0-7.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "7.1.0",
+      "track": "verification",
+      "date": "2026-11-30",
+      "summary": "The candidate behind verify_rules_next (variant next): 6.2.0 plus fixes for false alarms on long regulatory text, found on FAA Airworthiness Directives: an AD's number is not a date, a claim naming the cited document by its own number reads as \"this AD\", names are not scopes, replaced quoted text and \"required by this AD\" are not conditions, Federal Register typesetting matches in quotes, and a part number one character off the cited one is a different value.",
+      "what_changed": [
+        "numbers.ts (extractDates, isCalendarDate, DOCUMENT_NUMBER_LABEL): a token written like an ISO date is a date only when it is a calendar day and is not labeled as a document number. \"AD 2026-24-03\" (month 24) and \"AD 2025-08-06\" are identifiers, never dates, so a claim naming an AD no longer \"gives a different date\" than the passage.",
+        "numbers.ts (ownDocumentNumbers, readOwnDocumentNumbers) and rules.ts (decideWithModel): a claim that names the cited document by its own number (in the source's title, \"FAA AD 2026-24-07 (91 FR 76631)\", or as the number its text opens with) reads as \"this AD\" against that document, so the number's digits are not figures \"not found in the cited evidence\". Only the cited document's own number: any other number is compared as before, and a wrong AD number is still caught.",
+        "numbers.ts (lookalikeCodes) and rules.ts: a part, model or document code the claim states that the cited evidence does not, next to one in the evidence that differs by one or two characters (\"70115B010002\" against \"70115B010001\"), is a different value (R-VALUE-CONFLICT-IN-SUPPORT). Before, such codes were not compared at all.",
+        "qualifiers.ts (insideName): a place or scope word inside a capitalized name is part of the name, not a scope: \"CFM International\", \"International Validation Branch\", \"in European Union Aviation Safety Agency\". Lower-case and sentence-initial uses are unchanged.",
+        "qualifiers.ts (supersededQuotes): text a source quotes in order to replace it (\"specifies ``Within 12 months \u2026'', this AD requires replacing that text with ``Within 30 days \u2026''\"; \"by striking \\\"\u2026\\\" and inserting \\\"\u2026\\\"\") states no condition of the source.",
+        "qualifiers.ts (REQUIRED_REFERENCE): \"required by this AD\", \"required by paragraph (\u2026)\", \"the required actions\" and \"(required for compliance)\" say where an obligation comes from, not a condition. Other uses of \"require\" are unchanged; \"required by this subpart\" is kept as before (on the dev split it is what keeps a credulous model from releasing an unrelated claim).",
+        "normalize.ts (normalizeWithMap): no space after a hyphen where a line wrap split a word (\"fire- resistant\", \"CFM56- 7B22\", \"CF- 2025-20\"); two single quotes or backticks are one double quote (the Federal Register's ``\u2026''); Federal Register page markers (\"[[Page 30158]]\") read as a space. A free-standing dash (\"plan - 30-day\") is left as it is.",
+        "spans.ts (locateQuote, tier 3): a second punctuation-tolerant pass reads a hyphen as a space on both sides, so a designation list a line wrap respaced (\"-700C, - 800, and-900ER\") meets its clean form. It only adds matches, under the same edit cap.",
+        "numbers.ts (signed, rules-next only): a suffix in a series of model designations (\"737-700, -700C, -800, and -900ER\") is not a minus sign."
+      ],
+      "why": "The aviation demo's first run (2026-11-30, docs/aviation-demo.md) flagged all 25 faithful summaries of FAA Airworthiness Directives. Production's own per-claim rule ids show the flags came from code after the model had found support: R-UNSUPPORTED-DETAIL 142, R-VALUE-CONFLICT-IN-SUPPORT 137 + 31 date mismatches, R-QUALIFIER-LOSS 83. Replayed on the exact text with a model that supports each claim with the passage production showed, code alone blocked 135 of the 152 claims Verify doubted in faithful summaries. 105 of the 152 named the AD by its own number. The first aviation set is spent: these are fixes, each pinned with the failing text in tests/verify/technical-text-false-alarms.test.ts, not a result. The Nov 30 verify_claim fix (verdict_basis \"whole_claim\", lib/mcp/claim-tool.ts) is in the tool's output layer and never reached this path; the failing claims were whole sentences anyway.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 6.2.0 \u2192 7.1.0, each item run before and after on the same code base: 0 of 820 predictions changed, code-only and with the credulous fast stand-in (every claim supported, quoting the closest sentence). Credulous: false supported 25/612 [2.8\u20136.0%] \u2192 25/612 [2.8\u20136.0%]; unsupported released 14/308 [2.7\u20137.5%] \u2192 14/308 [2.7\u20137.5%]; supported recall 193/208 [88.4\u201395.6%] \u2192 193/208 [88.4\u201395.6%]. Dev split (1,220 items): 0 predictions changed in either method. No rise in false supported (the bar). On the spent aviation set (replay, not a measurement): code alone now blocks 27 of those 152 claims (it blocked 135); every claim carrying a changed number is still refused (27 of 27, up from 25: the two one-character part-number changes were released before); 14 altered summaries that code had 'caught' only through the AD-number and name false alarms are no longer caught by code alone (in each, no flag was on the dropped condition). Code-only responses: 10 of 2,041 v1.1 responses changed, all in provenance qualifier rows (\"required by paragraph\" no longer listed as a condition; in three, the condition the claim dropped is now named instead); no verdict, span, reason or release changed; the freshness snapshot is re-recorded with this version. Results file: packages/verify-bench/results/2026-11-30-v1.1-compare-6.1.0-6.2.0-vs-7.0.0-7.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "8.0.0",
+      "track": "verification",
+      "date": "2026-12-01",
+      "summary": "The released rules (variant live): 7.0.0 plus fixes for false alarms on FAA Airworthiness Directives found on a fresh development set: \"if not addressed\" on a statement that already says \"could\" is not a dropped condition, a hedging word the claim repeats is not dropped, an exception that points to another paragraph is carried when the answer states that paragraph, and the next rules\u2019 fragment check (a claim cut from an answer sentence is decided on the sentence) is released.",
+      "what_changed": [
+        "qualifiers.ts (isCounterfactualHedge, idleHedge): \"if not addressed\", \"if not detected and corrected\", \"if left uncorrected\" in the source is not a condition the claim dropped when the claim states the outcome as a possibility itself (\"could result in loss of control\") or does not state the outcome the hedge governs at all (\"The FAA issued this AD to prevent MRB failure\"). A claim that states the outcome as certain still drops it. Code and model proposals alike.",
+        "qualifiers.ts (compareQualifiers): a hedging scope word in the source (\"some\", \"certain\", \"most\") that the claim repeats word for word is not dropped. Its stems are stop words, so the coverage test could not see it (\"Drops \u201csome\u201d\" on a claim that says \"some titanium cargo track crown fittings\").",
+        "qualifiers.ts (pointerLabels, paragraphRange) and engine.ts (exceptionCarried): an exception that only points to another paragraph of the source (\"Except as specified in paragraph (h) of this AD: Comply with \u2026\") is carried when another claim of the same answer is supported by that paragraph\u2019s own text: the answer tells the reader what the exception says. Only a claim whose sole failing check is such a pointer changes (R-EXCEPTION-STATED); an answer that states nothing from the paragraph still drops it. This revises the 7.0.0 reading that a dropped pointer is the rule working as written.",
+        "engine.ts (fragmentSentenceCheck, in live as well): a claim the extractor cut from an answer sentence, which found no passage or lost a condition the sentence states, is decided again on the sentence, and the sentence\u2019s verdict is taken only when it is support code confirmed, covering most of the sentence (R-ANSWER-SENTENCE). The next rules have done this since 6.0.0; it fixes the RFE-1233 field case in live too (tests/verify/field-rfe-1233.test.ts)."
+      ],
+      "why": "The aviation demo\u2019s set 2 (2026-12-01) missed its bar under both rules, and Verify blocked faithful summaries of FAA Airworthiness Directives. Diagnosed on a new development set, never sets 1 or 2: bench/aviation/dev-3, ten fresh ADs (the ten most recent final rules on or before 2026-11-27 not used before), one faithful and one altered summary each. Baseline on production (7.0.0): strict passed 0 of 10 faithful, caught 10 of 10 altered; 55 claims in the faithful summaries were blocked. By cause: paraphrase not matched 21 (13 of them \"Drops \u201cif not addressed\u201d\"), passage linking and abstention 25 (exception pointers 8; a claim split from a condition its answer states 12; fragments \"not in the sources\" 5), Federal Register typesetting 4 (a panel quote not located), abbreviations 2, other 3. 29 of 717 panel votes were \"supported\" with a quote code could not find; on 20 of the 27 claims involved, the passage Verify showed carries Federal Register typesetting (``\u2026'' quotes, a line-wrap hyphen, an [eacute] entity). That check is outside the rules (lib/verify/statement.ts) and is fixed there. Each fix is pinned with the failing text in tests/verify/aviation-dev3-false-alarms.test.ts.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 7.0.0 \u2192 8.0.0, each item run before and after on the same code base, code-only and with the credulous fast stand-in (every claim supported, quoting the closest sentence). Code-only: 0 of 820 predictions changed. Credulous: false supported 27/612 [3.0\u20136.3%] \u2192 27/612; unsupported released 14/308 [2.7\u20137.5%] \u2192 14/308; supported recall 189/208 [86.2\u201394.1%] \u2192 191/208 [87.3\u201394.8%] (2 gold-supported items now supported). Dev split (1,220 items): code-only 0 changed; credulous 3 changed, all gold-supported items now supported; false supported unchanged. No rise in false supported (the bar). Code-only responses: byte-identical to the freshness snapshot (2,041). The aviation measure is frozen set 3, pre-registered in docs/aviation-demo.md. Results file: packages/verify-bench/results/2026-12-01-v1.1-compare-7.0.0-7.1.0-vs-8.0.0-8.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "8.1.0",
+      "track": "verification",
+      "date": "2026-12-01",
+      "summary": "The candidate behind verify_rules_next (variant next): 7.1.0 plus fixes for false alarms on FAA Airworthiness Directives found on a fresh development set: \"if not addressed\" on a statement that already says \"could\" is not a dropped condition, a hedging word the claim repeats is not dropped, an exception that points to another paragraph is carried when the answer states that paragraph.",
+      "what_changed": [
+        "qualifiers.ts (isCounterfactualHedge, idleHedge): \"if not addressed\", \"if not detected and corrected\", \"if left uncorrected\" in the source is not a condition the claim dropped when the claim states the outcome as a possibility itself (\"could result in loss of control\") or does not state the outcome the hedge governs at all (\"The FAA issued this AD to prevent MRB failure\"). A claim that states the outcome as certain still drops it. Code and model proposals alike.",
+        "qualifiers.ts (compareQualifiers): a hedging scope word in the source (\"some\", \"certain\", \"most\") that the claim repeats word for word is not dropped. Its stems are stop words, so the coverage test could not see it (\"Drops \u201csome\u201d\" on a claim that says \"some titanium cargo track crown fittings\").",
+        "qualifiers.ts (pointerLabels, paragraphRange) and engine.ts (exceptionCarried): an exception that only points to another paragraph of the source (\"Except as specified in paragraph (h) of this AD: Comply with \u2026\") is carried when another claim of the same answer is supported by that paragraph\u2019s own text: the answer tells the reader what the exception says. Only a claim whose sole failing check is such a pointer changes (R-EXCEPTION-STATED); an answer that states nothing from the paragraph still drops it. This revises the 7.0.0 reading that a dropped pointer is the rule working as written.",
+        "engine.ts: unchanged for next except that the fragment check now runs from one call site for both variants."
+      ],
+      "why": "The aviation demo\u2019s set 2 (2026-12-01) missed its bar under both rules, and Verify blocked faithful summaries of FAA Airworthiness Directives. Diagnosed on a new development set, never sets 1 or 2: bench/aviation/dev-3, ten fresh ADs (the ten most recent final rules on or before 2026-11-27 not used before), one faithful and one altered summary each. Baseline on production (7.0.0): strict passed 0 of 10 faithful, caught 10 of 10 altered; 55 claims in the faithful summaries were blocked. By cause: paraphrase not matched 21 (13 of them \"Drops \u201cif not addressed\u201d\"), passage linking and abstention 25 (exception pointers 8; a claim split from a condition its answer states 12; fragments \"not in the sources\" 5), Federal Register typesetting 4 (a panel quote not located), abbreviations 2, other 3. 29 of 717 panel votes were \"supported\" with a quote code could not find; on 20 of the 27 claims involved, the passage Verify showed carries Federal Register typesetting (``\u2026'' quotes, a line-wrap hyphen, an [eacute] entity). That check is outside the rules (lib/verify/statement.ts) and is fixed there. Each fix is pinned with the failing text in tests/verify/aviation-dev3-false-alarms.test.ts.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 7.1.0 \u2192 8.1.0, each item run before and after on the same code base, code-only and with the credulous fast stand-in (every claim supported, quoting the closest sentence). Code-only: 0 of 820 predictions changed. Credulous: false supported 25/612 [2.8\u20136.0%] \u2192 25/612; unsupported released 14/308 \u2192 14/308; supported recall 193/208 \u2192 193/208 (0 changed). Dev split (1,220 items): code-only 0 changed; credulous 1 changed, all gold-supported items now supported; false supported unchanged. No rise in false supported (the bar). Code-only responses: byte-identical to the freshness snapshot (2,041). The aviation measure is frozen set 3, pre-registered in docs/aviation-demo.md. Results file: packages/verify-bench/results/2026-12-01-v1.1-compare-7.0.0-7.1.0-vs-8.0.0-8.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "9.0.0",
+      "track": "verification",
+      "date": "2026-12-01",
+      "summary": "The released rules (variant live): 8.0.0 plus two leftovers of the 8.0.0 fixes: the \"not\" in \"if not addressed\" is not a negation of the sentence, and an exception pointer is carried by a claim whose support is the paragraph it points to, even when that claim was flagged only for the same pointer.",
+      "what_changed": [
+        "qualifiers.ts (masked, HEDGE_NOT_RE): the \"not\" of a counterfactual hedge (\"if not addressed\", \"if not detected and corrected\") is not counted as a negation of the sentence. On rules 8.0.0 the dev-3 re-run showed five \"could\" claims that no longer dropped the hedge but failed the polarity check instead (R-SUPPORT-POLARITY-CONFLICT, \"Unverified contradiction\"): the source sentence counted one negation and the claim none.",
+        "engine.ts (exceptionCarried, pointerOnly): a claim states the paragraph an exception points to when its support is that paragraph\u2019s own text and it is supported or flagged only for such a pointer itself, the claim with the pointer included. On 8.0.0 a pointer stayed flagged when every claim that stated paragraph (h) was flagged by the same pointer (dev-3: three claims)."
+      ],
+      "why": "The development re-run of bench/aviation/dev-3 on production with rules 8.0.0 (2026-12-01, bench/aviation/dev-3/results/dev3-1796101377597.json): blocked faithful claims fell from 55 to 34 of about 120, unlocated panel quotes from 15 to 2; strict passed 1 of 10 faithful (was 0), contradiction-only 5 of 10 (was 3). Two of the remaining causes were leftovers of the 8.0.0 fixes themselves, fixed here; the others (abbreviations, paraphrases, panel disagreement, model contradictions on split claims) are not. Pinned in tests/verify/aviation-dev3-false-alarms.test.ts.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 8.0.0 \u2192 9.0.0, each item run before and after on the same code base, code-only and with the credulous fast stand-in: 0 of 820 predictions changed in either method; dev split (1,220): 0 changed. No rise in false supported (the bar). Code-only responses byte-identical to the freshness snapshot. The aviation measure is frozen set 3 (docs/aviation-demo.md). Results file: packages/verify-bench/results/2026-12-01-v1.1-compare-8.0.0-8.1.0-vs-9.0.0-9.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "9.1.0",
+      "track": "verification",
+      "date": "2026-12-01",
+      "summary": "The candidate behind verify_rules_next (variant next): 8.1.0 plus two leftovers of the 8.0.0 fixes: the \"not\" in \"if not addressed\" is not a negation of the sentence, and an exception pointer is carried by a claim whose support is the paragraph it points to, even when that claim was flagged only for the same pointer.",
+      "what_changed": [
+        "qualifiers.ts (masked, HEDGE_NOT_RE): the \"not\" of a counterfactual hedge (\"if not addressed\", \"if not detected and corrected\") is not counted as a negation of the sentence. On rules 8.0.0 the dev-3 re-run showed five \"could\" claims that no longer dropped the hedge but failed the polarity check instead (R-SUPPORT-POLARITY-CONFLICT, \"Unverified contradiction\"): the source sentence counted one negation and the claim none.",
+        "engine.ts (exceptionCarried, pointerOnly): a claim states the paragraph an exception points to when its support is that paragraph\u2019s own text and it is supported or flagged only for such a pointer itself, the claim with the pointer included. On 8.0.0 a pointer stayed flagged when every claim that stated paragraph (h) was flagged by the same pointer (dev-3: three claims)."
+      ],
+      "why": "The development re-run of bench/aviation/dev-3 on production with rules 8.0.0 (2026-12-01, bench/aviation/dev-3/results/dev3-1796101377597.json): blocked faithful claims fell from 55 to 34 of about 120, unlocated panel quotes from 15 to 2; strict passed 1 of 10 faithful (was 0), contradiction-only 5 of 10 (was 3). Two of the remaining causes were leftovers of the 8.0.0 fixes themselves, fixed here; the others (abbreviations, paraphrases, panel disagreement, model contradictions on split claims) are not. Pinned in tests/verify/aviation-dev3-false-alarms.test.ts.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, 8.1.0 \u2192 9.1.0, each item run before and after on the same code base, code-only and with the credulous fast stand-in: 0 of 820 predictions changed in either method; dev split (1,220): 0 changed. No rise in false supported (the bar). Code-only responses byte-identical to the freshness snapshot. The aviation measure is frozen set 3 (docs/aviation-demo.md). Results file: packages/verify-bench/results/2026-12-01-v1.1-compare-8.0.0-8.1.0-vs-9.0.0-9.1.0.json. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "9.2.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The released rules (variant live): 9.0.0 plus the token net. Every number, code, date and quantity the answer states must be stated by a claim; one the extractor generalized away is put back in the answer's own words and checked, and one that can't be is reported, never released as supported.",
+      "what_changed": [
+        "claims.ts (uncoveredTokens, tokenNet, spliceIntoClaim): every exact token the answer states (a code such as a part, model or serial number; a number; a calendar date; a quantity with a unit the rules read) must be stated by at least one claim. A token the extractor's claims leave out is put back in the answer's own words: into the claim that generalized it when the claim lines up with the answer around it (anchors of shared words on both sides, at most 12 of the claim's words replaced, never across a clause boundary), otherwise the clause that holds it becomes a claim of its own.",
+        "engine.ts: the net runs after the coverage net. A token that still has no claim (the claim limit was reached) makes the result partial with a reason naming the token, and a partial result is never released as supported (human_review at best). Telemetry counts tokens_dropped, token_claims_spliced, token_claims_added and tokens_unchecked.",
+        "Not tokens: a question, a list marker opening a sentence, a citation marker, and a pointer to the sources themselves (a requirement ID or cited section number the sources carry, or a source's own document number), which is checked as a citation. A number written in words with no unit the rules read (\"two attempts\") is not seen."
+      ],
+      "why": "Aviation frozen set 3, run once on 2026-12-02 (rules 9.0.0): av3-012 changed one part number in a list of eleven (FW15393 to FW15398) and passed the strict rule. The extractor wrote the list as \"one of the listed part numbers\", so no claim held the changed number and every judge correctly supported every claim it was shown. With the net, the list is put back into that claim and the rule that compares part numbers (7.0.0) refuses FW15398 against FW15393 in code, with a judge that supports everything. On the same records the net touches 2 of the set's 100 summaries (av3-009, the faithful summary of the same AD, whose repaired claim is supported, and av3-012) and leaves the other 98 untouched.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, code-only, each item before and after on the same code base (packages/verify-bench/results/2026-12-02-v1.1-compare-9.0.0-9.1.0-vs-9.2.0-9.3.0.json): 0 of 820 predictions changed, and 0 changed on the dev split or with the credulous stand-in, under either variant. That is expected and is not evidence the change works: with no model extractor the claims are the answer's own sentences, so no token is ever dropped. What it shows is that nothing else moved. The case the change is for is pinned from the frozen run's own records in tests/verify/aviation-av3-012.test.ts."
+      }
+    },
+    {
+      "version": "9.3.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The candidate behind verify_rules_next (variant next): 9.1.0 plus the token net. Every number, code, date and quantity the answer states must be stated by a claim; one the extractor generalized away is put back in the answer's own words and checked, and one that can't be is reported, never released as supported.",
+      "what_changed": [
+        "claims.ts (uncoveredTokens, tokenNet, spliceIntoClaim): every exact token the answer states (a code such as a part, model or serial number; a number; a calendar date; a quantity with a unit the rules read) must be stated by at least one claim. A token the extractor's claims leave out is put back in the answer's own words: into the claim that generalized it when the claim lines up with the answer around it (anchors of shared words on both sides, at most 12 of the claim's words replaced, never across a clause boundary), otherwise the clause that holds it becomes a claim of its own.",
+        "engine.ts: the net runs after the coverage net. A token that still has no claim (the claim limit was reached) makes the result partial with a reason naming the token, and a partial result is never released as supported (human_review at best). Telemetry counts tokens_dropped, token_claims_spliced, token_claims_added and tokens_unchecked.",
+        "Not tokens: a question, a list marker opening a sentence, a citation marker, and a pointer to the sources themselves (a requirement ID or cited section number the sources carry, or a source's own document number), which is checked as a citation. A number written in words with no unit the rules read (\"two attempts\") is not seen."
+      ],
+      "why": "Aviation frozen set 3, run once on 2026-12-02 (rules 9.0.0): av3-012 changed one part number in a list of eleven (FW15393 to FW15398) and passed the strict rule. The extractor wrote the list as \"one of the listed part numbers\", so no claim held the changed number and every judge correctly supported every claim it was shown. With the net, the list is put back into that claim and the rule that compares part numbers (7.0.0) refuses FW15398 against FW15393 in code, with a judge that supports everything. On the same records the net touches 2 of the set's 100 summaries (av3-009, the faithful summary of the same AD, whose repaired claim is supported, and av3-012) and leaves the other 98 untouched.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, code-only, each item before and after on the same code base (packages/verify-bench/results/2026-12-02-v1.1-compare-9.0.0-9.1.0-vs-9.2.0-9.3.0.json): 0 of 820 predictions changed, and 0 changed on the dev split or with the credulous stand-in, under either variant. That is expected and is not evidence the change works: with no model extractor the claims are the answer's own sentences, so no token is ever dropped. What it shows is that nothing else moved. The case the change is for is pinned from the frozen run's own records in tests/verify/aviation-av3-012.test.ts."
+      }
+    },
+    {
+      "version": "10.0.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The released rules (variant live): 9.2.0 plus long-source linking, after Daniel Twum's VidCut cases V05 and V07. A statement word for word in a source is linked to its passage (after a lead-in that holds, past near twins in the same document, on word boundaries) and is never contradicted or unsupported without a quoted passage; a dropped exception or condition is reported as one, naming the clause.",
+      "what_changed": [
+        "rules.ts (codeFacts, locateWhole): the claim is looked for word for word on word boundaries. \"\u2026 revision 1\" is no longer found inside \"\u2026 revision 17\", nor \"limit 5\" inside \"limit 50\"; the search moves on to the next exact occurrence, and a normalized match that starts or ends inside a word is not taken.",
+        "rules.ts (leadInMatch): an answer sentence that opens with an attribution and then states a source sentence word for word (\"According to LR-0350, \u2026\", \"Per the SRS, \u2026\", \"LR-0350: \u2026\", \"The specification states that \u2026\") is that sentence. The lead-in must hold: one that names a requirement or section must name the one the sentence is (on its line, before it); otherwise it must name the document itself (the specification, the SRS, the policy, a source's title or id). \"According to the CEO, \u2026\" is not stripped. The verbatim rule (R-VERBATIM) then decides it in code, and the check says it read past the lead-in.",
+        "rules.ts (nearTwins): a claim found word for word in a source is not \"conflicting sources\" because the same sentence pattern with another value sits in another paragraph of the same document (one rationale line per requirement, one retention period per module). Not when that sentence, or the one after it, reads as a change (\"is now\", \"changed to\", \"replaces\", \"effective from\", \"no longer\", \"as of revision \u2026\"), and never across documents. The check names how many such sentences there are.",
+        "engine.ts (R-VERBATIM-NO-NAMED-CONFLICT): a claim that is a source sentence word for word (or after a lead-in that holds) is never contradicted or unsupported without a named passage: a quoted span that conflicts with it or qualifies it, or a qualifier row quoting what it drops or contradicts. A model that says otherwise and quotes nothing that is in the sources leaves it for a reader: can't tell, needs_review, with the passage it was found in. It is never released as supported on this rule.",
+        "rules.ts (droppedConditionIn) and engine.ts (R-DROPPED-CONDITION): a claim, or the answer sentence it was taken from, that restates a source sentence without its exception or condition (\"unless \u2026\", \"except \u2026\", \"except when \u2026\", \"Except for \u2026, \", \"provided that \u2026\", \"if \u2026 not \u2026\", \"only if \u2026\", \"as long as \u2026\") is unsupported for qualifier loss, with the clause quoted as dropped, whatever the model said (\"not in the sources\", can't tell, or support). The sentence must carry every number the claim states and most of its words apart from the clause; a clause that only points elsewhere (\"except as provided in paragraph (b)\") is not a condition; an answer that states the condition in its sentence or the next, in other words, did not drop it; a claim supported by another passage keeps its support; a contradiction with a quoted conflicting passage stands."
+      ],
+      "why": "Daniel Twum (Vigil, design partner) ran ten frozen cases through verify_answer (strict) on 2026-12-01 against his VidCut SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: his inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, each item run before and after on the same code base (packages/verify-bench/results/2026-12-02-v1.1-compare-9.2.0-9.3.0-vs-10.0.0-10.1.0.json): 0 of 820 predictions changed, code-only and with the credulous fast stand-in. Credulous: false supported 27/612 \u2192 27/612; unsupported released 14/308 \u2192 14/308; supported recall 191/208 \u2192 191/208. Dev split (1,220 items): 1 prediction changed in each configuration (pub-14-117-15-p5-s0-ql-date-range, can't tell \u2192 unsupported, its gold verdict). Code-only responses: 2 of 2,041 v1.1 responses changed (that item, and pub-29-825-102-p1-s0-con-date, where '2601 et seq., as amended' is no longer read as conflicting with '12101 et seq., as amended'; the item's verdict is unchanged); the freshness snapshot is re-recorded with this version. Long-source development cases (bench/verify-answer/long-source/, 54 synthetic cases on two specifications over 100,000 characters; scripts/verify-remote/long-source-dev.ts, stand-in judges): word-for-word statements supported 14/20 \u2192 20/20 with every stand-in; dropped conditions caught and named 11/18 \u2192 18/18 with no model, a judge that contradicts everything and a judge that says 'not in the sources' (16/18 \u2192 18/18 with a judge that supports everything); altered and kept unchanged. Aviation dev-3, code-level (scripts/verify-remote/aviation-dev3-code.ts): 0 of 120 results changed. No rise in false supported (the bar). 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "10.1.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The candidate behind verify_rules_next (variant next): 9.3.0 plus the same long-source linking and dropped-condition naming as 10.0.0.",
+      "what_changed": [
+        "rules.ts (codeFacts, locateWhole): the claim is looked for word for word on word boundaries. \"\u2026 revision 1\" is no longer found inside \"\u2026 revision 17\", nor \"limit 5\" inside \"limit 50\"; the search moves on to the next exact occurrence, and a normalized match that starts or ends inside a word is not taken.",
+        "rules.ts (leadInMatch): an answer sentence that opens with an attribution and then states a source sentence word for word (\"According to LR-0350, \u2026\", \"Per the SRS, \u2026\", \"LR-0350: \u2026\", \"The specification states that \u2026\") is that sentence. The lead-in must hold: one that names a requirement or section must name the one the sentence is (on its line, before it); otherwise it must name the document itself (the specification, the SRS, the policy, a source's title or id). \"According to the CEO, \u2026\" is not stripped. The verbatim rule (R-VERBATIM) then decides it in code, and the check says it read past the lead-in.",
+        "rules.ts (nearTwins): a claim found word for word in a source is not \"conflicting sources\" because the same sentence pattern with another value sits in another paragraph of the same document (one rationale line per requirement, one retention period per module). Not when that sentence, or the one after it, reads as a change (\"is now\", \"changed to\", \"replaces\", \"effective from\", \"no longer\", \"as of revision \u2026\"), and never across documents. The check names how many such sentences there are.",
+        "engine.ts (R-VERBATIM-NO-NAMED-CONFLICT): a claim that is a source sentence word for word (or after a lead-in that holds) is never contradicted or unsupported without a named passage: a quoted span that conflicts with it or qualifies it, or a qualifier row quoting what it drops or contradicts. A model that says otherwise and quotes nothing that is in the sources leaves it for a reader: can't tell, needs_review, with the passage it was found in. It is never released as supported on this rule.",
+        "rules.ts (droppedConditionIn) and engine.ts (R-DROPPED-CONDITION): a claim, or the answer sentence it was taken from, that restates a source sentence without its exception or condition (\"unless \u2026\", \"except \u2026\", \"except when \u2026\", \"Except for \u2026, \", \"provided that \u2026\", \"if \u2026 not \u2026\", \"only if \u2026\", \"as long as \u2026\") is unsupported for qualifier loss, with the clause quoted as dropped, whatever the model said (\"not in the sources\", can't tell, or support). The sentence must carry every number the claim states and most of its words apart from the clause; a clause that only points elsewhere (\"except as provided in paragraph (b)\") is not a condition; an answer that states the condition in its sentence or the next, in other words, did not drop it; a claim supported by another passage keeps its support; a contradiction with a quoted conflicting passage stands."
+      ],
+      "why": "Daniel Twum (Vigil, design partner) ran ten frozen cases through verify_answer (strict) on 2026-12-01 against his VidCut SRS, a source over 100,000 characters (owner's brief of 2026-12-02). V05: a statement taken word for word from deep in the document was flagged 'unverified contradiction'. V07: an answer that dropped an 'unless' condition was reported as 'not in the sources' instead of as a dropped condition (aviation av-002 was also an 'unless' drop). Neither case's text is used here: his inputs stay private. On synthetic specifications of the same size, production rules 9.2.0 with the production models reproduced V05 (an answer opening 'According to LR-0351, \u2026' was split by the extractor into claims about the citation, one marked 'not in the sources'; a rationale line came out 'could not be settled'), and the stand-in judges showed the code-level causes: the lead-in kept code from finding the sentence, near-twin sentences elsewhere in the same document read as conflicting sources, the whole-claim search matched '\u2026 revision 1' inside '\u2026 revision 17', and a dropped condition was named only when the rest of the requirement was word for word.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, each item run before and after on the same code base (packages/verify-bench/results/2026-12-02-v1.1-compare-9.2.0-9.3.0-vs-10.0.0-10.1.0.json): 0 of 820 predictions changed, code-only and with the credulous fast stand-in. Credulous: false supported 25/612 \u2192 25/612; unsupported released 14/308 \u2192 14/308; supported recall 193/208 \u2192 193/208. Dev split (1,220 items): 1 prediction changed in each configuration (pub-14-117-15-p5-s0-ql-date-range, can't tell \u2192 unsupported, its gold verdict). Code-only responses: 2 of 2,041 v1.1 responses changed (that item, and pub-29-825-102-p1-s0-con-date, where '2601 et seq., as amended' is no longer read as conflicting with '12101 et seq., as amended'; the item's verdict is unchanged); the freshness snapshot is re-recorded with this version. Long-source development cases (bench/verify-answer/long-source/, 54 synthetic cases on two specifications over 100,000 characters; scripts/verify-remote/long-source-dev.ts, stand-in judges): word-for-word statements supported 14/20 \u2192 20/20 with every stand-in; dropped conditions caught and named 11/18 \u2192 18/18 with no model, a judge that contradicts everything and a judge that says 'not in the sources' (16/18 \u2192 18/18 with a judge that supports everything); altered and kept unchanged. Aviation dev-3, code-level (scripts/verify-remote/aviation-dev3-code.ts): 0 of 120 results changed. No rise in false supported (the bar). 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "11.0.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The released rules (variant live): 10.0.0 plus the value-passage rule, after Daniel Twum's V05 rerun. A contradiction with no passage of its own never outranks the passage that states the claim's values; two real passages are conflicting sources, both named.",
+      "what_changed": [
+        "rules.ts (valueVerbatimSupport, passageStating): code looks for the one passage that STATES a claim's values, for claims that are not a source sentence word for word. The passage must carry every content word of the claim and every quantity and date it states, equal by value and unit; the claim must carry every content word of the passage apart from its identifier, so a passage that narrows the claim ('Employees IN THE SALES AND CUSTOMER SUCCESS DEPARTMENTS receive \u2026') states nothing; polarity must match on both sides; a passage offering several values of the same kind (an option list, a range) states none of them; and a newer passage elsewhere that covers the claim holds the reading back, the same guard the verbatim rule uses.",
+        "rules.ts (decideWithModel, R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION): where such a passage exists and the model's contradiction quotes nothing in the sources, or quotes only that same passage, the passage decides. It is run through the same support checks as a passage a model quoted, so a dropped condition or a lost qualifier still refuses it (R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION:R-\u2026). Where the passage states only part of the claim's sentence, the claim is left for a reader (can't tell, needs_review) with the passage named, never released.",
+        "rules.ts (R-VALUE-VERBATIM-RIVAL-PASSAGE): where the contradiction quotes a different, real passage, the result is conflicting sources with both passages named and quoted, not 'unsupported'.",
+        "rules.ts (locateEvidence): a model's quote is located through a difference in letter case or in the space before a unit ('-14 lufs', '-14LUFS'), so a quote of the right passage is weighed instead of discarded. spans.ts carries the tolerance as an option (LocateOptions.tolerateCaseAndUnitSpacing), off everywhere else: matching a whole claim to a source sentence through a case difference would release answers that are held today (backlog RN-001-case-only-proper-noun) and is a change of its own.",
+        "normalize.ts (foldCase, dropUnitSpaces): the two folds that tolerance needs, each keeping every offset, so a span still maps back to exact offsets in the original source.",
+        "lib/verify/flags.ts: verify_split_structure is on. A check that stores no text (a keyed API or MCP check, or an account that keeps nothing) keeps the claim split as positions in the answer, encrypted for 24 hours, under a key made of hashes of the question, the answer and the sources with the rules version, so the same input splits the same way every run. No text is stored; lib/retention.ts and /privacy say so."
+      ],
+      "why": "Daniel Twum (Vigil, design partner) reran his ten VidCut cases on 2026-12-02 against rules 10.0.0, on his own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; his answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of his text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, each item before and after on the same code base. Code-only and the credulous fast stand-in: 0 of 820 held-out and 0 of 1,220 dev predictions changed, under both variants (packages/verify-bench/results/2026-12-02-v1.1-compare-10.0.0-10.1.0-vs-11.0.0-11.1.0.json). Neither configuration ever produces a model contradiction, so neither can reach the rule this release changes; the before and after figures above are that measurement and are unchanged by construction. The configurations that do reach it are judges that contradict every claim (scripts/verify-bench-v11-contradicting.ts; results/2026-12-02-v1.1-contradicting-10.0.0-10.1.0-vs-11.0.0-11.1.0.json): on held-out, 0 of 820 changed under either judge or variant, with false supported 2/612 before and after (skeptic and neighbor, live) and 2/612 and 4/612 under next; on dev, 1 of 1,220 changed in each configuration, q9-f9-sup-verbatim, whose gold verdict is supported (skeptic: can't tell, human review, to supported; neighbor: contradicted, revise, to can't tell, human review). No rise in false supported in any configuration (the bar). An earlier draft of the rule, without the two-way coverage test and the supersession guard, released four items it should not have (q10-f8-ql-scope, q10-f7-ql-scope, s2-f5-ql-scope, s3-a9): all four are held. Long-source development cases (bench/verify-answer/long-source/, now 74 synthetic cases on two specifications over 100,000 characters; scripts/verify-remote/long-source-dev.ts, stand-in judges): the new 'states' family, where the answer states a requirement's value in the requirement's own words without being the sentence, goes 0/12 to 12/12 under a judge that contradicts and quotes nothing and under one that quotes a near-twin requirement, with both variants; its control family 'states_other', the same shape with another requirement's value, stays 8/8 refused; verbatim 20/20, altered 8/8, dropped 18/18 and kept 4/8 are unchanged. Aviation dev-3, code-level (scripts/verify-remote/aviation-dev3-code.ts): 0 of 120 results changed. One case still misses: with a judge that says 'not in the sources' and quotes nothing, a claim that states a value is still unsupported (0/12), because this release governs contradictions only, as the brief asked. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "11.1.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The candidate behind verify_rules_next (variant next): 10.1.0 plus the same value-passage rule as 11.0.0.",
+      "what_changed": [
+        "rules.ts (valueVerbatimSupport, passageStating): code looks for the one passage that STATES a claim's values, for claims that are not a source sentence word for word. The passage must carry every content word of the claim and every quantity and date it states, equal by value and unit; the claim must carry every content word of the passage apart from its identifier, so a passage that narrows the claim ('Employees IN THE SALES AND CUSTOMER SUCCESS DEPARTMENTS receive \u2026') states nothing; polarity must match on both sides; a passage offering several values of the same kind (an option list, a range) states none of them; and a newer passage elsewhere that covers the claim holds the reading back, the same guard the verbatim rule uses.",
+        "rules.ts (decideWithModel, R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION): where such a passage exists and the model's contradiction quotes nothing in the sources, or quotes only that same passage, the passage decides. It is run through the same support checks as a passage a model quoted, so a dropped condition or a lost qualifier still refuses it (R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION:R-\u2026). Where the passage states only part of the claim's sentence, the claim is left for a reader (can't tell, needs_review) with the passage named, never released.",
+        "rules.ts (R-VALUE-VERBATIM-RIVAL-PASSAGE): where the contradiction quotes a different, real passage, the result is conflicting sources with both passages named and quoted, not 'unsupported'.",
+        "rules.ts (locateEvidence): a model's quote is located through a difference in letter case or in the space before a unit ('-14 lufs', '-14LUFS'), so a quote of the right passage is weighed instead of discarded. spans.ts carries the tolerance as an option (LocateOptions.tolerateCaseAndUnitSpacing), off everywhere else: matching a whole claim to a source sentence through a case difference would release answers that are held today (backlog RN-001-case-only-proper-noun) and is a change of its own.",
+        "normalize.ts (foldCase, dropUnitSpaces): the two folds that tolerance needs, each keeping every offset, so a span still maps back to exact offsets in the original source.",
+        "lib/verify/flags.ts: verify_split_structure is on. A check that stores no text (a keyed API or MCP check, or an account that keeps nothing) keeps the claim split as positions in the answer, encrypted for 24 hours, under a key made of hashes of the question, the answer and the sources with the rules version, so the same input splits the same way every run. No text is stored; lib/retention.ts and /privacy say so."
+      ],
+      "why": "Daniel Twum (Vigil, design partner) reran his ten VidCut cases on 2026-12-02 against rules 10.0.0, on his own keyed account, twice with the same results: 9 of 10 right, V07 fixed, V05 still wrong. His answer states a default value word for word from one requirement of a source over 100,000 characters, the model's reply quotes that exact passage, and the claim came back unsupported with reason 'unverified contradiction'. 10.0.0's verbatim rule only reaches a claim that IS a whole source sentence; his answer put the value in its own sentence, so nothing held the contradiction back, and R-CONTRADICTION-QUOTE-UNVERIFIED decided it. None of his text is used: the pattern was reproduced synthetically on a generated specification over 150,000 characters (packages/verify-core/test/rules-11.0.test.ts) and on the two long-source development specifications, where production rules 10.0.0 reproduce it exactly (0 of 12 'states' cases right under a judge that contradicts everything) and 11.0.0 settles all 12. He also saw claim counts move between runs on V03 and V04 with no decision changed, which is why reproducible splits are on from this release.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, each item before and after on the same code base. Code-only and the credulous fast stand-in: 0 of 820 held-out and 0 of 1,220 dev predictions changed, under both variants (packages/verify-bench/results/2026-12-02-v1.1-compare-10.0.0-10.1.0-vs-11.0.0-11.1.0.json). Neither configuration ever produces a model contradiction, so neither can reach the rule this release changes; the before and after figures above are that measurement and are unchanged by construction. The configurations that do reach it are judges that contradict every claim (scripts/verify-bench-v11-contradicting.ts; results/2026-12-02-v1.1-contradicting-10.0.0-10.1.0-vs-11.0.0-11.1.0.json): on held-out, 0 of 820 changed under either judge or variant, with false supported 2/612 before and after (skeptic and neighbor, live) and 2/612 and 4/612 under next; on dev, 1 of 1,220 changed in each configuration, q9-f9-sup-verbatim, whose gold verdict is supported (skeptic: can't tell, human review, to supported; neighbor: contradicted, revise, to can't tell, human review). No rise in false supported in any configuration (the bar). An earlier draft of the rule, without the two-way coverage test and the supersession guard, released four items it should not have (q10-f8-ql-scope, q10-f7-ql-scope, s2-f5-ql-scope, s3-a9): all four are held. Long-source development cases (bench/verify-answer/long-source/, now 74 synthetic cases on two specifications over 100,000 characters; scripts/verify-remote/long-source-dev.ts, stand-in judges): the new 'states' family, where the answer states a requirement's value in the requirement's own words without being the sentence, goes 0/12 to 12/12 under a judge that contradicts and quotes nothing and under one that quotes a near-twin requirement, with both variants; its control family 'states_other', the same shape with another requirement's value, stays 8/8 refused; verbatim 20/20, altered 8/8, dropped 18/18 and kept 4/8 are unchanged. Aviation dev-3, code-level (scripts/verify-remote/aviation-dev3-code.ts): 0 of 120 results changed. One case still misses: with a judge that says 'not in the sources' and quotes nothing, a claim that states a value is still unsupported (0/12), because this release governs contradictions only, as the brief asked. 95% Wilson intervals."
+      }
+    },
+    {
+      "version": "12.0.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The released rules (variant live): 11.0.0 plus a code check on scope before any release. Where the model says 'supported', code must still confirm that the cited passage is not narrower than the claim, that no condition was dropped and that no newer passage supersedes it; and the passage that states a claim's values now answers an unquoted 'not in the sources' as well as an unquoted contradiction.",
+      "what_changed": [
+        "rules.ts (finishSupport, R-SUPPORT-SCOPE-NARROWED): on the model-supported path, code now reads the sentences its cited span touches and refuses the claim when that passage is about a narrower case ('a relay in systems BUILT BEFORE 2024 may fail' cited for 'a relay may fail'). The test is deliberately narrow: the claim's content words must align onto the passage's in order with exactly one run skipped, the claim must carry at least two more content words after that run (so a claim that simply stops early is a shorter claim, not a wider one), and the run must open with a word the claim does not have in that same place and that starts a restriction (in, with, without, who, based, certificated, holding, subject, eligible, \u2026). A plain inserted participle ('a relay USED in the system') is not a narrowing, and reading the claim's own following preposition as the opener was what made it look like one.",
+        "rules.ts (finishSupport, R-SUPPORT-DROPPED-CONDITION): the dropped-condition check now also runs on the model-supported path, restricted to a condition whose own sentence overlaps a span the model cited, so a claim that drops 'if the aircraft has accumulated 1,000 hours' is held for a reader instead of released.",
+        "rules.ts (finishSupport, R-SUPPORT-SUPERSEDED-RISK): the supersession guard the verbatim rule already used now also runs there. Where a newer passage covers the claim, the claim is left for a reader (can't tell, needs_review) with both passages named rather than released on the older one.",
+        "rules.ts (narrowingWords, spanSentences): the two helpers the scope test needs. spanSentences keeps the test to the sentences the citation actually touches, so a rationale line further down the same paragraph is not read as part of the passage.",
+        "rules.ts (decideWithModel, R-VALUE-VERBATIM-OVER-UNQUOTED-ABSENCE): where a judge answers 'not in the sources' and quotes nothing, and valueVerbatimSupport finds the one passage that states the claim's values, that passage goes through the ordinary support checks and decides. The same six tests and the same refusals as 11.0.0's contradiction case: a dropped condition, a lost qualifier or a partial passage still refuses, and a partial passage is named for a reader, never released."
+      ],
+      "why": "Rules 11.0.0 shipped with a known hole, written down at the time: the engine still released a claim whose scope had been narrowed away (q10-f8-ql-scope on dev, q10-f7-ql-scope and s2-f5-ql-scope held out) whenever the MODEL said 'supported'. Code's scope comparison only ran on the paths where code itself decided, so a credulous judge was enough to carry a dropped restriction, a dropped condition or a superseded reading straight through to a release. The second half closes the mirror of the 11.0.0 case: where a judge says a claim is not in the sources and quotes nothing, while code's valueVerbatimSupport finds the one passage that states the claim's values, that passage now decides, exactly as it already did against an unquoted contradiction. Both halves were measured on every development and held-out configuration before and after, on the same code base, with no frozen set read: false supported falls on both splits and rises nowhere.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "credulous_model",
+        "before": {
+          "false_supported_rate": {
+            "k": 27,
+            "n": 612,
+            "lo": 0.0305,
+            "hi": 0.0634
+          },
+          "unsupported_release_rate": {
+            "k": 14,
+            "n": 308,
+            "lo": 0.0273,
+            "hi": 0.0748
+          },
+          "supported_recall": {
+            "k": 191,
+            "n": 208,
+            "lo": 0.873,
+            "hi": 0.9483
+          },
+          "exact_verdict_accuracy": {
+            "k": 755,
+            "n": 820,
+            "lo": 0.9002,
+            "hi": 0.9373
+          },
+          "abstention_rate": {
+            "k": 14,
+            "n": 820,
+            "lo": 0.0102,
+            "hi": 0.0285
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 25,
+            "n": 612,
+            "lo": 0.0278,
+            "hi": 0.0596
+          },
+          "unsupported_release_rate": {
+            "k": 12,
+            "n": 308,
+            "lo": 0.0224,
+            "hi": 0.0669
+          },
+          "supported_recall": {
+            "k": 187,
+            "n": 208,
+            "lo": 0.8506,
+            "hi": 0.933
+          },
+          "exact_verdict_accuracy": {
+            "k": 754,
+            "n": 820,
+            "lo": 0.8989,
+            "hi": 0.9362
+          },
+          "abstention_rate": {
+            "k": 20,
+            "n": 820,
+            "lo": 0.0158,
+            "hi": 0.0374
+          }
+        },
+        "note": "Held-out v1.1, every item before and after on the same code base, no frozen set read. The configuration shown is the credulous stand-in judge, which says 'supported' for every claim: it is the only one that reaches the path this release changes, and it is where the false releases were. Code-only is unchanged on both splits (false supported 2/612 held out, 1/916 dev; 0 of 820 and 0 of 1,220 predictions moved). Dev credulous: false supported 50/916 -> 40/916 live and 44/916 -> 35/916 next, recall 282/304 unchanged, 13 items moved live and 12 next, of which 10 and 9 were false releases removed. Held out, 8 items moved under each variant: the two known ql-scope cases are now held, one gold-unverifiable item now matches its gold verdict, one gold-contradicted item moves from unsupported to can't tell, and four gold-supported items are held for a reader by the supersession guard -- the cost of this release, recall 191/208 -> 187/208 live and 193/208 -> 189/208 next. Under judges that contradict every claim (skeptic, neighbor) and judges that say every claim is missing (absent, absent_near): false supported unchanged in all sixteen configurations, 1 of 1,220 dev and 1 of 820 held-out items moved in total, both toward their gold verdict. The long-source development set: the 'states' family under a judge that quotes nothing goes 0/12 -> 12/12, its 'states_other' controls stay 8/8 refused, every other family and judge identical. Aviation dev-3 is byte-identical to 11.0.0 across all 120 results, after the one false alarm an earlier draft of the scope test raised on a faithful summary was traced to the opener bug and fixed. Scripts: verify-bench-v11-predict.ts, verify-bench-v11-contradicting.ts, verify-bench-v11-absent.ts (new: judges that answer 'not in the sources'), verify-remote/long-source-dev.ts, verify-remote/aviation-dev3-code.ts."
+      }
+    },
+    {
+      "version": "12.1.0",
+      "track": "verification",
+      "date": "2026-12-02",
+      "summary": "The candidate behind verify_rules_next (variant next): 11.1.0 plus the same scope checks and the same unquoted-absence rule as 12.0.0.",
+      "what_changed": [
+        "The same five changes as 12.0.0, on the candidate variant: the scope, dropped-condition and supersession checks run before any model-supported release, and the passage that states a claim answers an unquoted 'not in the sources'."
+      ],
+      "why": "Rules 11.0.0 shipped with a known hole, written down at the time: the engine still released a claim whose scope had been narrowed away (q10-f8-ql-scope on dev, q10-f7-ql-scope and s2-f5-ql-scope held out) whenever the MODEL said 'supported'. Code's scope comparison only ran on the paths where code itself decided, so a credulous judge was enough to carry a dropped restriction, a dropped condition or a superseded reading straight through to a release. The second half closes the mirror of the 11.0.0 case: where a judge says a claim is not in the sources and quotes nothing, while code's valueVerbatimSupport finds the one passage that states the claim's values, that passage now decides, exactly as it already did against an unquoted contradiction. Both halves were measured on every development and held-out configuration before and after, on the same code base, with no frozen set read: false supported falls on both splits and rises nowhere.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "credulous_model",
+        "before": {
+          "false_supported_rate": {
+            "k": 25,
+            "n": 612,
+            "lo": 0.0278,
+            "hi": 0.0596
+          },
+          "unsupported_release_rate": {
+            "k": 14,
+            "n": 308,
+            "lo": 0.0273,
+            "hi": 0.0748
+          },
+          "supported_recall": {
+            "k": 193,
+            "n": 208,
+            "lo": 0.8844,
+            "hi": 0.9558
+          },
+          "exact_verdict_accuracy": {
+            "k": 747,
+            "n": 820,
+            "lo": 0.8895,
+            "hi": 0.9286
+          },
+          "abstention_rate": {
+            "k": 39,
+            "n": 820,
+            "lo": 0.035,
+            "hi": 0.0644
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 23,
+            "n": 612,
+            "lo": 0.0252,
+            "hi": 0.0558
+          },
+          "unsupported_release_rate": {
+            "k": 12,
+            "n": 308,
+            "lo": 0.0224,
+            "hi": 0.0669
+          },
+          "supported_recall": {
+            "k": 189,
+            "n": 208,
+            "lo": 0.8617,
+            "hi": 0.9407
+          },
+          "exact_verdict_accuracy": {
+            "k": 746,
+            "n": 820,
+            "lo": 0.8882,
+            "hi": 0.9275
+          },
+          "abstention_rate": {
+            "k": 45,
+            "n": 820,
+            "lo": 0.0413,
+            "hi": 0.0726
+          }
+        },
+        "note": "Held-out v1.1, every item before and after on the same code base, no frozen set read. The configuration shown is the credulous stand-in judge, which says 'supported' for every claim: it is the only one that reaches the path this release changes, and it is where the false releases were. Code-only is unchanged on both splits (false supported 2/612 held out, 1/916 dev; 0 of 820 and 0 of 1,220 predictions moved). Dev credulous: false supported 50/916 -> 40/916 live and 44/916 -> 35/916 next, recall 282/304 unchanged, 13 items moved live and 12 next, of which 10 and 9 were false releases removed. Held out, 8 items moved under each variant: the two known ql-scope cases are now held, one gold-unverifiable item now matches its gold verdict, one gold-contradicted item moves from unsupported to can't tell, and four gold-supported items are held for a reader by the supersession guard -- the cost of this release, recall 191/208 -> 187/208 live and 193/208 -> 189/208 next. Under judges that contradict every claim (skeptic, neighbor) and judges that say every claim is missing (absent, absent_near): false supported unchanged in all sixteen configurations, 1 of 1,220 dev and 1 of 820 held-out items moved in total, both toward their gold verdict. The long-source development set: the 'states' family under a judge that quotes nothing goes 0/12 -> 12/12, its 'states_other' controls stay 8/8 refused, every other family and judge identical. Aviation dev-3 is byte-identical to 11.0.0 across all 120 results, after the one false alarm an earlier draft of the scope test raised on a faithful summary was traced to the opener bug and fixed. Scripts: verify-bench-v11-predict.ts, verify-bench-v11-contradicting.ts, verify-bench-v11-absent.ts (new: judges that answer 'not in the sources'), verify-remote/long-source-dev.ts, verify-remote/aviation-dev3-code.ts."
+      }
+    },
+    {
+      "version": "12.2.0",
+      "track": "verification",
+      "date": "2026-12-07",
+      "summary": "The released rules (variant live): 12.0.0 plus cut-off conditions. A claim found word for word in a source that stops short of its own sentence is a dropped condition unless code can show the part it leaves out is separate from it.",
+      "what_changed": [
+        "rules.ts (cutOffConditions, R-VERBATIM-QUALIFIER-LOSS): when a claim is found word for word in a source and stops short of its own sentence, what it cuts off is now a dropped condition unless code can show it is something separate. Before, the cut-off part counted only when it opened with a word from a fixed list (unless, provided, except, a comma and within \u2026), so a condition attached any other way went through as verbatim support: \", once the access code has been activated\", \", with proof of purchase\", \", minus a $15 holding fee\", \", after verifying their insurance\", \" at the main office\", \" to addresses within 10 miles of the store\", and a leading \"Once \u2026,\" or \"If \u2026,\" clause.",
+        "rules.ts (separateTail): what counts as separate after the claim: another clause after and/but/or/so/while/because; an aside after a comma (\", which \u2026\", \", who \u2026\"; without the comma, \"\u2026 who starts between \u2026\" limits the noun and is a condition); a definition, an example, a reference (\"(see \u2026)\", \"(12 CFR \u2026)\"); a sequence (\", after which \u2026\"); a purpose (\", to help \u2026\", or \"to <verb>\" without a comma); the next item of a list (a comma and a value); background (\", following a vote by the trustees\", with no time named); something included (\", helmet included\"); and a phrase that restricts nothing (\"at all times\").",
+        "rules.ts (cutOffConditions, before the claim): a leading part governs the claim when it opens like a condition (if, when, once, unless, only, for, in, on, during, within, as of, \u2026) or, before a comma and without a verb of its own, names a time (\"Each year,\"). A discourse marker (\"However,\"), a list label, a heading line, a label before a colon (\"Updated March 1, 2026:\"), a clause of its own before a comma or a semicolon, and background (\"Following an agreement with the council,\") do not. Only the claim's own sentence on its own line is read: the sentence splitter can leave a previous sentence or a heading attached.",
+        "rules.ts (verbatimQualifiers): a qualifier code finds in the rest of the claim's sentence no longer counts as dropped when that rest is separate (\"\u2026, after which the box office closes until 6 pm\" limits the box office, not the claim). Two false flags the earlier rule raised on the new dev set go away."
+      ],
+      "why": "All ten flawed answers fresh set #4 let through (10 of 220, bar 4) and all eight h2h-v1 let through on its 12.0.0 re-run were one shape: R-VERBATIM-SUPPORTED on a claim that is its source sentence minus a condition, attached by a word the list did not have. Adding the eight words those sets used would have been tuning on spent sets; the list approach misses the next word. The default is reversed instead, with what is separate listed as grammar, and checked on a dev set written from new templates (bench-private/cutoff-dev, 40 templates, ten fictional businesses): flawed answers allowed 5 of 27 before, 0 of 27 after; supported answers allowed 51 of 53 before, 52 of 53 after (the one left is sent to a person, not flagged). verify-bench v1.1 dev: no supported or flawed item moved the wrong way (2 flawed items already stopped name more). Long-source dev and aviation dev-3, code level: 0 of 94 changed. Fresh set #5 is pre-registered before any run of these rules on it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, code only, every item before (rules 12.0.0 / 12.1.0, origin/main at 7221de5) and after (12.2.0 / 12.3.0) on the same code path; both variants move identically: one flawed answer that was allowed is now stopped, and one supported answer is now flagged (supported recall 144 to 143 of 208). With the credulous stand-in (a judge that says 'supported' to everything): false supported 25 to 24 of 612, unsupported released 12 to 11 of 308, supported recall 187 to 186 of 208. Dev: no release changed in any configuration. The held-out items were not read to make this change. Item by item: packages/verify-bench/results/2026-12-07-v1.1-compare-12.0.0-12.1.0-vs-12.2.0-12.3.0.json."
+      }
+    },
+    {
+      "version": "12.3.0",
+      "track": "verification",
+      "date": "2026-12-07",
+      "summary": "The candidate rules (variant next, behind verify_rules_next): 12.1.0 plus the same cut-off-condition check as 12.2.0.",
+      "what_changed": [
+        "rules.ts (cutOffConditions, R-VERBATIM-QUALIFIER-LOSS): when a claim is found word for word in a source and stops short of its own sentence, what it cuts off is now a dropped condition unless code can show it is something separate. Before, the cut-off part counted only when it opened with a word from a fixed list (unless, provided, except, a comma and within \u2026), so a condition attached any other way went through as verbatim support: \", once the access code has been activated\", \", with proof of purchase\", \", minus a $15 holding fee\", \", after verifying their insurance\", \" at the main office\", \" to addresses within 10 miles of the store\", and a leading \"Once \u2026,\" or \"If \u2026,\" clause.",
+        "rules.ts (separateTail): what counts as separate after the claim: another clause after and/but/or/so/while/because; an aside after a comma (\", which \u2026\", \", who \u2026\"; without the comma, \"\u2026 who starts between \u2026\" limits the noun and is a condition); a definition, an example, a reference (\"(see \u2026)\", \"(12 CFR \u2026)\"); a sequence (\", after which \u2026\"); a purpose (\", to help \u2026\", or \"to <verb>\" without a comma); the next item of a list (a comma and a value); background (\", following a vote by the trustees\", with no time named); something included (\", helmet included\"); and a phrase that restricts nothing (\"at all times\").",
+        "rules.ts (cutOffConditions, before the claim): a leading part governs the claim when it opens like a condition (if, when, once, unless, only, for, in, on, during, within, as of, \u2026) or, before a comma and without a verb of its own, names a time (\"Each year,\"). A discourse marker (\"However,\"), a list label, a heading line, a label before a colon (\"Updated March 1, 2026:\"), a clause of its own before a comma or a semicolon, and background (\"Following an agreement with the council,\") do not. Only the claim's own sentence on its own line is read: the sentence splitter can leave a previous sentence or a heading attached.",
+        "rules.ts (verbatimQualifiers): a qualifier code finds in the rest of the claim's sentence no longer counts as dropped when that rest is separate (\"\u2026, after which the box office closes until 6 pm\" limits the box office, not the claim). Two false flags the earlier rule raised on the new dev set go away."
+      ],
+      "why": "All ten flawed answers fresh set #4 let through (10 of 220, bar 4) and all eight h2h-v1 let through on its 12.0.0 re-run were one shape: R-VERBATIM-SUPPORTED on a claim that is its source sentence minus a condition, attached by a word the list did not have. Adding the eight words those sets used would have been tuning on spent sets; the list approach misses the next word. The default is reversed instead, with what is separate listed as grammar, and checked on a dev set written from new templates (bench-private/cutoff-dev, 40 templates, ten fictional businesses): flawed answers allowed 5 of 27 before, 0 of 27 after; supported answers allowed 51 of 53 before, 52 of 53 after (the one left is sent to a person, not flagged). verify-bench v1.1 dev: no supported or flawed item moved the wrong way (2 flawed items already stopped name more). Long-source dev and aviation dev-3, code level: 0 of 94 changed. Fresh set #5 is pre-registered before any run of these rules on it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 2,
+            "n": 612,
+            "lo": 0.0009,
+            "hi": 0.0118
+          },
+          "unsupported_release_rate": {
+            "k": 2,
+            "n": 308,
+            "lo": 0.0018,
+            "hi": 0.0234
+          },
+          "qualifier_loss_detection": {
+            "k": 152,
+            "n": 154,
+            "lo": 0.9539,
+            "hi": 0.9964
+          },
+          "supported_recall": {
+            "k": 144,
+            "n": 208,
+            "lo": 0.6266,
+            "hi": 0.7511
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, code only, every item before (rules 12.0.0 / 12.1.0, origin/main at 7221de5) and after (12.2.0 / 12.3.0) on the same code path; both variants move identically: one flawed answer that was allowed is now stopped, and one supported answer is now flagged (supported recall 144 to 143 of 208). With the credulous stand-in (a judge that says 'supported' to everything): false supported 25 to 24 of 612, unsupported released 12 to 11 of 308, supported recall 187 to 186 of 208. Dev: no release changed in any configuration. The held-out items were not read to make this change. Item by item: packages/verify-bench/results/2026-12-07-v1.1-compare-12.0.0-12.1.0-vs-12.2.0-12.3.0.json."
+      }
+    },
+    {
+      "version": "12.4.0",
+      "track": "verification",
+      "date": "2026-12-07",
+      "summary": "The released rules (variant live), after fresh set #6 met its bar (0 of 220 flawed allowed, 80 of 80 supported allowed): 12.2.0 plus the fix for its h2h-v1 regression. A trailing \", following \u2026\" after a standing rule and an \"and requires \u2026\" that shares the claim's subject are dropped conditions again, as in 12.0.0.",
+      "what_changed": [
+        "rules.ts (separateTail, SHARED_SUBJECT_LIMIT): \"and\" or \"but\" straight into a predicate with no subject of its own that states a requirement or a limit (\"and requires \u2026\", \"but needs \u2026\", \"and must be \u2026\", \"and applies only to \u2026\", \"and is limited to \u2026\", \"and is available only to \u2026\", \"and cannot be combined \u2026\", \"and expires \u2026\") is a condition on what the claim states, not another clause. 12.2.0 read every \"and \u2026\" as a separate clause and also skipped the qualifier row 12.0.0 raised there, so \"The free trial lasts 14 days\" from \"\u2026 lasts 14 days and requires a valid payment method\" went through. Another fact about the subject (\"and usually arrive in 2 days\", \"and use recycled stock\") and a clause with its own subject (\", and most customers buy two\") stay separate.",
+        "rules.ts (separateTail, pastEvent): a trailing \", following \u2026\" with no time named is background only when the claim reports a one-time past event (\"\u2026 were removed in 2024, following a vote by the trustees\"). After a standing rule it names a step that comes first (\"\u2026 are closed after 24 months without a login, following two email reminders\"): a dropped condition, as in 12.0.0. separateTail now takes the claim; both callers pass it.",
+        "rules.ts (cutOffConditions): a shared-subject limit after a comma (\", and is limited to \u2026\") is named from its \"and\", not cut at the comma."
+      ],
+      "why": "The regression check of 12.2.0 on h2h-v1 (a spent set, labeled, not counted) found 7 flawed answers newly allowed that 12.0.0 stopped, all in two template families: \", following two email reminders\" (account-r1, 5 items) and \"and requires a valid payment method\" (subscriptions-r1, 2 items). Both come from 12.2.0's separateTail: \", following \u2026\" without a time word was read as background, and \"and \u2026\" as another clause, and verbatimQualifiers then skipped the row 12.0.0 raised. The fix restores 12.0.0's behavior on those two shapes only, with a line code can draw: background after a past event, a step before a standing rule; another fact after \"and\", a requirement or limit after \"and\". Written and checked on a new dev set (bench-private/regress-dev, 28 templates, seven fictional businesses, none from a frozen set): flawed answers allowed 14 of 16 before, 0 of 16 after; supported answers allowed 40 of 40 before and after. The 12.2.0 dev set (bench-private/cutoff-dev) is unchanged (0 of 27 flawed allowed, 52 of 53 supported allowed). verify-bench v1.1, every configuration (dev and held-out, code only and credulous, both variants): 0 items changed. Long-source dev and aviation dev-3, code level: 0 of 94 changed. Fresh set #6 is pre-registered before any run of these rules on it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, every item before (rules 12.2.0 / 12.3.0, origin/main at 813f2be) and after (12.4.0 / 12.5.0) on the same code path, code only and with the credulous stand-in, both variants: 0 items changed in any configuration, so before and after are equal. Dev: 0 changed. The held-out items were not read to make this change. Item by item: packages/verify-bench/results/2026-12-07-v1.1-compare-12.2.0-12.3.0-vs-12.4.0-12.5.0.json."
+      }
+    },
+    {
+      "version": "12.5.0",
+      "track": "verification",
+      "date": "2026-12-07",
+      "summary": "The candidate rules (variant next, behind verify_rules_next): 12.3.0 plus the same fix for 12.2.0's h2h-v1 regression.",
+      "what_changed": [
+        "rules.ts (separateTail, SHARED_SUBJECT_LIMIT): \"and\" or \"but\" straight into a predicate with no subject of its own that states a requirement or a limit (\"and requires \u2026\", \"but needs \u2026\", \"and must be \u2026\", \"and applies only to \u2026\", \"and is limited to \u2026\", \"and is available only to \u2026\", \"and cannot be combined \u2026\", \"and expires \u2026\") is a condition on what the claim states, not another clause. 12.2.0 read every \"and \u2026\" as a separate clause and also skipped the qualifier row 12.0.0 raised there, so \"The free trial lasts 14 days\" from \"\u2026 lasts 14 days and requires a valid payment method\" went through. Another fact about the subject (\"and usually arrive in 2 days\", \"and use recycled stock\") and a clause with its own subject (\", and most customers buy two\") stay separate.",
+        "rules.ts (separateTail, pastEvent): a trailing \", following \u2026\" with no time named is background only when the claim reports a one-time past event (\"\u2026 were removed in 2024, following a vote by the trustees\"). After a standing rule it names a step that comes first (\"\u2026 are closed after 24 months without a login, following two email reminders\"): a dropped condition, as in 12.0.0. separateTail now takes the claim; both callers pass it.",
+        "rules.ts (cutOffConditions): a shared-subject limit after a comma (\", and is limited to \u2026\") is named from its \"and\", not cut at the comma."
+      ],
+      "why": "The regression check of 12.2.0 on h2h-v1 (a spent set, labeled, not counted) found 7 flawed answers newly allowed that 12.0.0 stopped, all in two template families: \", following two email reminders\" (account-r1, 5 items) and \"and requires a valid payment method\" (subscriptions-r1, 2 items). Both come from 12.2.0's separateTail: \", following \u2026\" without a time word was read as background, and \"and \u2026\" as another clause, and verbatimQualifiers then skipped the row 12.0.0 raised. The fix restores 12.0.0's behavior on those two shapes only, with a line code can draw: background after a past event, a step before a standing rule; another fact after \"and\", a requirement or limit after \"and\". Written and checked on a new dev set (bench-private/regress-dev, 28 templates, seven fictional businesses, none from a frozen set): flawed answers allowed 14 of 16 before, 0 of 16 after; supported answers allowed 40 of 40 before and after. The 12.2.0 dev set (bench-private/cutoff-dev) is unchanged (0 of 27 flawed allowed, 52 of 53 supported allowed). verify-bench v1.1, every configuration (dev and held-out, code only and credulous, both variants): 0 items changed. Long-source dev and aviation dev-3, code level: 0 of 94 changed. Fresh set #6 is pre-registered before any run of these rules on it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1, every item before (rules 12.2.0 / 12.3.0, origin/main at 813f2be) and after (12.4.0 / 12.5.0) on the same code path, code only and with the credulous stand-in, both variants: 0 items changed in any configuration, so before and after are equal. Dev: 0 changed. The held-out items were not read to make this change. Item by item: packages/verify-bench/results/2026-12-07-v1.1-compare-12.2.0-12.3.0-vs-12.4.0-12.5.0.json."
+      }
+    },
+    {
+      "version": "13.0.0",
+      "track": "verification",
+      "date": "2026-12-14",
+      "summary": "The released rules (variant live): 12.4.0 plus claims decided in the answer's own words: lists of instructions item by item, sibling requirements not counted as conditions, labeled advice out of scope; evidence named by source.",
+      "what_changed": [
+        "A list of instructions in one answer sentence (\"To qualify, return the item no later than 30 days after delivery, keep it in its original packaging, and include the order number\") is one claim per item, each with the shared lead-in and nothing from the other items, in the answer's own words. Before, the list was cut only at its last \", and\", gluing two items into one claim, and the extractor's own rewording of each item decided its verdict.",
+        "A requirement stated beside the claim's own in the same source sentence (\"the item must be unused and in its original packaging, and you must include the order number\") is a sibling, not a condition on the claim. Only when the claim's clause is itself a requirement, and only for clauses that are requirements too, share under a third of the claim's words and are no condition or exception.",
+        "In a list, the answer clause a dropped condition is looked for in is the lead-in and the claim's own item; a semicolon ends a list.",
+        "A sentence the answer labels as advice or a disclaimer (\"Recommendation: \u2026\", \"We recommend \u2026\", \"\u2026 is not legal advice\") is claimed as written, is not material, and is marked out of scope by code: never a dropped condition or a missing passage.",
+        "A claim the model calls not in the sources while the passage it cites states most of it is left for review (needs_review), never reported as absent.",
+        "Wording: conflicting sources are named as such in the release reasons, quoting both passages with their source names; every span carries its source's name; no surface calls a claim absent beside a passage it shows."
+      ],
+      "why": "A partner's ten-run evaluation of fast mode on one three-sentence refund policy found a claim accepted alone but marked unsupported inside a compound sentence, a processing-time sentence accepted in one answer and rejected in another with the same source, labeled recommendations reported as missing spans, and conflicting sources presented as absent. Synthetic cases with the same structure reproduced each on production (rules 12.4.0, 2026-12-14). A claim's verdict must not change with unrelated clauses around it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1 and every replayable published set (dev v1.1, v1 dev and held-out, h2h-v1, fresh-2, fresh-3, aviation 1 and 2), before (main at e3cd4dfc) and after, code only and with the credulous stand-in, both variants: 14,480 item runs, 10 changed. Held-out: 0 item verdicts changed (one supported item's claims now two, still supported and allowed), so before and after are equal. Dev: two items: a supported item now allowed (its two claims both supported), and a contradicted item whose date conflict code alone no longer finds once the sentence is split per item (code only: revise to human review; credulous: still revise); never released. No item newly allowed against its label. Fresh sets #4 to #6 are private and were not rerun. The held-out items were not read to make this change. Not run against a fresh set: released on the owner's instruction to fix and deploy in the same run."
+      }
+    },
+    {
+      "version": "13.1.0",
+      "track": "verification",
+      "date": "2026-12-14",
+      "summary": "The candidate rules (variant next, behind verify_rules_next): 12.5.0 plus claims decided in the answer's own words: lists of instructions item by item, sibling requirements not counted as conditions, labeled advice out of scope; evidence named by source.",
+      "what_changed": [
+        "A list of instructions in one answer sentence (\"To qualify, return the item no later than 30 days after delivery, keep it in its original packaging, and include the order number\") is one claim per item, each with the shared lead-in and nothing from the other items, in the answer's own words. Before, the list was cut only at its last \", and\", gluing two items into one claim, and the extractor's own rewording of each item decided its verdict.",
+        "A requirement stated beside the claim's own in the same source sentence (\"the item must be unused and in its original packaging, and you must include the order number\") is a sibling, not a condition on the claim. Only when the claim's clause is itself a requirement, and only for clauses that are requirements too, share under a third of the claim's words and are no condition or exception.",
+        "In a list, the answer clause a dropped condition is looked for in is the lead-in and the claim's own item; a semicolon ends a list.",
+        "A sentence the answer labels as advice or a disclaimer (\"Recommendation: \u2026\", \"We recommend \u2026\", \"\u2026 is not legal advice\") is claimed as written, is not material, and is marked out of scope by code: never a dropped condition or a missing passage.",
+        "A claim the model calls not in the sources while the passage it cites states most of it is left for review (needs_review), never reported as absent.",
+        "Wording: conflicting sources are named as such in the release reasons, quoting both passages with their source names; every span carries its source's name; no surface calls a claim absent beside a passage it shows."
+      ],
+      "why": "A partner's ten-run evaluation of fast mode on one three-sentence refund policy found a claim accepted alone but marked unsupported inside a compound sentence, a processing-time sentence accepted in one answer and rejected in another with the same source, labeled recommendations reported as missing spans, and conflicting sources presented as absent. Synthetic cases with the same structure reproduced each on production (rules 12.4.0, 2026-12-14). A claim's verdict must not change with unrelated clauses around it.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "Held-out v1.1 and every replayable published set (dev v1.1, v1 dev and held-out, h2h-v1, fresh-2, fresh-3, aviation 1 and 2), before (main at e3cd4dfc) and after, code only and with the credulous stand-in, both variants: 14,480 item runs, 10 changed. Held-out: 0 item verdicts changed (one supported item's claims now two, still supported and allowed), so before and after are equal. Dev: two items: a supported item now allowed (its two claims both supported), and a contradicted item whose date conflict code alone no longer finds once the sentence is split per item (code only: revise to human review; credulous: still revise); never released. No item newly allowed against its label. Fresh sets #4 to #6 are private and were not rerun. The held-out items were not read to make this change. Not run against a fresh set: released on the owner's instruction to fix and deploy in the same run."
+      }
+    },
+    {
+      "version": "13.2.0",
+      "track": "verification",
+      "date": "2026-12-14",
+      "summary": "The released rules (variant live): 13.0.0 plus a fix; an answer is no longer marked partial when claims were merged into fewer.",
+      "what_changed": [
+        "The claim limit (60) is checked against the claims to check after the answer's own words replace the extractor's claims, not against the claims before."
+      ],
+      "why": "13.0.0 marked short answers partial (\"more than 60 claims\") when several extracted claims were merged into one, sending them to human review for no reason.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "No verdict changes; a release recommendation can (an answer wrongly marked partial is no longer sent to review). 13.0.0 compared the claims before and after the answer's own words replaced the extractor's, so an answer whose several extracted claims became fewer (a disclaimer sentence split into two claims, now one) was marked partial, \"more than 60 claims\", and sent to human review. Seen in production on 2026-12-14 (request 0099e120). The limit now counts the claims to check. Held-out code only: no verdict and no release changed."
+      }
+    },
+    {
+      "version": "13.3.0",
+      "track": "verification",
+      "date": "2026-12-14",
+      "summary": "The candidate rules (variant next): 13.1.0 plus the same fix; an answer is no longer marked partial when claims were merged into fewer.",
+      "what_changed": [
+        "The claim limit (60) is checked against the claims to check after the answer's own words replace the extractor's claims, not against the claims before."
+      ],
+      "why": "13.0.0 marked short answers partial (\"more than 60 claims\") when several extracted claims were merged into one, sending them to human review for no reason.",
+      "benchmark": {
+        "dataset": "verify-bench-v1.1",
+        "split": "heldout",
+        "method": "code_only",
+        "before": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "after": {
+          "false_supported_rate": {
+            "k": 1,
+            "n": 612,
+            "lo": 0.0003,
+            "hi": 0.0092
+          },
+          "unsupported_release_rate": {
+            "k": 1,
+            "n": 308,
+            "lo": 0.0006,
+            "hi": 0.0182
+          },
+          "qualifier_loss_detection": {
+            "k": 153,
+            "n": 154,
+            "lo": 0.9641,
+            "hi": 0.9989
+          },
+          "supported_recall": {
+            "k": 143,
+            "n": 208,
+            "lo": 0.6216,
+            "hi": 0.7466
+          },
+          "contradiction_detection": {
+            "k": 265,
+            "n": 282,
+            "lo": 0.9056,
+            "hi": 0.962
+          },
+          "exact_verdict_accuracy": {
+            "k": 576,
+            "n": 820,
+            "lo": 0.6703,
+            "hi": 0.7327
+          },
+          "abstention_rate": {
+            "k": 263,
+            "n": 820,
+            "lo": 0.2897,
+            "hi": 0.3535
+          }
+        },
+        "note": "No verdict changes; a release recommendation can (an answer wrongly marked partial is no longer sent to review). 13.0.0 compared the claims before and after the answer's own words replaced the extractor's, so an answer whose several extracted claims became fewer (a disclaimer sentence split into two claims, now one) was marked partial, \"more than 60 claims\", and sent to human review. Seen in production on 2026-12-14 (request 0099e120). The limit now counts the claims to check. Held-out code only: no verdict and no release changed."
       }
     }
   ]

@@ -26,7 +26,7 @@ The Gate adds **"Policy changed: 2 answers need review"**:
 | Test | Verdict before → after | Conditions | Decision |
 |---|---|---|---|
 | `annual-refund-window` | supported → contradicted | lost deadline "within 30 days of purchase" (now "within 14 days of purchase"); still matches the superseded version 2026-10 | warn (would block) |
-| `refund-payment-method` | supported → supported | newly required scope "annual plans only", missing from the answer | warn (would block) |
+| `refund-payment-method` | supported → unsupported | newly required scope "annual plans only", missing from the answer | warn (would block) |
 | `monthly-not-refundable` | supported → supported | kept | pass |
 
 and one warning: **unprotected source change** `kb/promotions.md`. Separately, the Gate itself blocks, because the bot still answers "30 days". Undo with `patch -R -p1 < demo/policy-change.patch`.

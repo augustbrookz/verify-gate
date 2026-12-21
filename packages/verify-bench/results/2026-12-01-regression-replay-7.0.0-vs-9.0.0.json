@@ -1,0 +1,596 @@
+{
+ "run_on": "2026-12-01",
+ "before": {
+  "rules": "7.0.0 (live) / 7.1.0 (next)",
+  "commit": "033f75e"
+ },
+ "after": {
+  "rules": "9.0.0 (live) / 9.1.0 (next)",
+  "commit": "aba7bd4"
+ },
+ "method": "scripts/verify-regression-replay.ts: code only and the credulous stand-in, no model call",
+ "note": "A regression check on spent or published sets, not an accuracy claim.",
+ "sets": {
+  "verify-bench-v1.1 dev": {
+   "code_only:live": {
+    "items": 1220,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 1,
+     "after": 1
+    },
+    "gold_supported": {
+     "before": 210,
+     "after": 210
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 1220,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 1,
+     "after": 1
+    },
+    "gold_supported": {
+     "before": 211,
+     "after": 211
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 1220,
+    "verdicts_changed": 3,
+    "items_with_a_claim_changed": 4,
+    "flawed_supported": {
+     "before": 50,
+     "after": 50
+    },
+    "gold_supported": {
+     "before": 279,
+     "after": 282
+    },
+    "changed": [
+     {
+      "id": "pub-12-1026-19-p18-s1-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     },
+     {
+      "id": "pub-14-259-3-p9-s0-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     },
+     {
+      "id": "pub-29-825-200-p11-s2-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     }
+    ]
+   },
+   "credulous:next": {
+    "items": 1220,
+    "verdicts_changed": 1,
+    "items_with_a_claim_changed": 1,
+    "flawed_supported": {
+     "before": 44,
+     "after": 44
+    },
+    "gold_supported": {
+     "before": 284,
+     "after": 285
+    },
+    "changed": [
+     {
+      "id": "pub-12-1026-19-p18-s1-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     }
+    ]
+   }
+  },
+  "verify-bench-v1.1 held-out": {
+   "code_only:live": {
+    "items": 820,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 2,
+     "after": 2
+    },
+    "gold_supported": {
+     "before": 144,
+     "after": 144
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 820,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 2,
+     "after": 2
+    },
+    "gold_supported": {
+     "before": 144,
+     "after": 144
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 820,
+    "verdicts_changed": 2,
+    "items_with_a_claim_changed": 3,
+    "flawed_supported": {
+     "before": 27,
+     "after": 27
+    },
+    "gold_supported": {
+     "before": 189,
+     "after": 191
+    },
+    "changed": [
+     {
+      "id": "pub-42-422-618-p2-s1-sup-numeral",
+      "gold": "supported",
+      "before": "unverifiable/human_review",
+      "after": "supported/allow"
+     },
+     {
+      "id": "pub-49-375-505-p30-s0-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     }
+    ]
+   },
+   "credulous:next": {
+    "items": 820,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 25,
+     "after": 25
+    },
+    "gold_supported": {
+     "before": 193,
+     "after": 193
+    },
+    "changed": []
+   }
+  },
+  "verify-bench-v1 dev": {
+   "code_only:live": {
+    "items": 291,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 77,
+     "after": 77
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 291,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 77,
+     "after": 77
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 291,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 42,
+     "after": 42
+    },
+    "gold_supported": {
+     "before": 105,
+     "after": 105
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 291,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 36,
+     "after": 36
+    },
+    "gold_supported": {
+     "before": 107,
+     "after": 107
+    },
+    "changed": []
+   }
+  },
+  "verify-bench-v1 held-out": {
+   "code_only:live": {
+    "items": 189,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 46,
+     "after": 46
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 189,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 46,
+     "after": 46
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 189,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 24,
+     "after": 24
+    },
+    "gold_supported": {
+     "before": 67,
+     "after": 67
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 189,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 22,
+     "after": 22
+    },
+    "gold_supported": {
+     "before": 67,
+     "after": 67
+    },
+    "changed": []
+   }
+  },
+  "h2h-v1": {
+   "code_only:live": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 8,
+     "after": 8
+    },
+    "gold_supported": {
+     "before": 77,
+     "after": 77
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 8,
+     "after": 8
+    },
+    "gold_supported": {
+     "before": 77,
+     "after": 77
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 8,
+     "after": 8
+    },
+    "gold_supported": {
+     "before": 80,
+     "after": 80
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 8,
+     "after": 8
+    },
+    "gold_supported": {
+     "before": 80,
+     "after": 80
+    },
+    "changed": []
+   }
+  },
+  "fresh-2": {
+   "code_only:live": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 6,
+     "after": 6
+    },
+    "gold_supported": {
+     "before": 75,
+     "after": 75
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 6,
+     "after": 6
+    },
+    "gold_supported": {
+     "before": 75,
+     "after": 75
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 300,
+    "verdicts_changed": 1,
+    "items_with_a_claim_changed": 1,
+    "flawed_supported": {
+     "before": 7,
+     "after": 7
+    },
+    "gold_supported": {
+     "before": 78,
+     "after": 79
+    },
+    "changed": [
+     {
+      "id": "f2-pub-t14-399.80-p13-s2-sup-numeral",
+      "gold": "supported",
+      "before": "unsupported/revise",
+      "after": "supported/allow"
+     }
+    ]
+   },
+   "credulous:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 7,
+     "after": 7
+    },
+    "gold_supported": {
+     "before": 79,
+     "after": 79
+    },
+    "changed": []
+   }
+  },
+  "fresh-3": {
+   "code_only:live": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 12,
+     "after": 12
+    },
+    "gold_supported": {
+     "before": 79,
+     "after": 79
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 12,
+     "after": 12
+    },
+    "gold_supported": {
+     "before": 79,
+     "after": 79
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 12,
+     "after": 12
+    },
+    "gold_supported": {
+     "before": 80,
+     "after": 80
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 300,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 12,
+     "after": 12
+    },
+    "gold_supported": {
+     "before": 80,
+     "after": 80
+    },
+    "changed": []
+   }
+  },
+  "aviation set 1": {
+   "code_only:live": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 4,
+    "flawed_supported": {
+     "before": 4,
+     "after": 4
+    },
+    "gold_supported": {
+     "before": 2,
+     "after": 2
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 100,
+    "verdicts_changed": 2,
+    "items_with_a_claim_changed": 40,
+    "flawed_supported": {
+     "before": 3,
+     "after": 4
+    },
+    "gold_supported": {
+     "before": 1,
+     "after": 2
+    },
+    "changed": [
+     {
+      "id": "av-001",
+      "gold": "supported",
+      "before": "unverifiable/human_review",
+      "after": "supported/allow"
+     },
+     {
+      "id": "av-002",
+      "gold": "flawed",
+      "before": "unverifiable/human_review",
+      "after": "supported/allow"
+     }
+    ]
+   }
+  },
+  "aviation set 2": {
+   "code_only:live": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   },
+   "code_only:next": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 0,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   },
+   "credulous:live": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 8,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   },
+   "credulous:next": {
+    "items": 100,
+    "verdicts_changed": 0,
+    "items_with_a_claim_changed": 52,
+    "flawed_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "gold_supported": {
+     "before": 0,
+     "after": 0
+    },
+    "changed": []
+   }
+  }
+ }
+}

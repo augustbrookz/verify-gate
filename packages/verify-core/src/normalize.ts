@@ -4,9 +4,11 @@
  * It changes ONLY: Unicode compatibility forms (NFKC: ligatures, full-width
  * letters and digits, compatibility spaces — see the exclusions below),
  * whitespace (runs collapse to one space, ends trimmed, zero-width characters
- * and soft hyphens removed), quote style (curly and typographic quotes become
- * ' and "), dash style (en/em/minus/non-breaking hyphens become -), and the
- * ellipsis character (becomes ...). It never changes letters, digits, or
+ * and soft hyphens removed; no space after a hyphen where a line wrap split a
+ * word, "fire- resistant"; Federal Register page markers read as a space),
+ * quote style (curly and typographic quotes become ' and ", two single quotes
+ * or backticks become "), dash style (en/em/minus/non-breaking hyphens become
+ * -), and the ellipsis character (becomes ...). It never changes letters, digits, or
  * their case beyond what NFKC defines as the same character.
  *
  * NFKC is applied per grapheme (a base character with its combining marks),
@@ -81,6 +83,11 @@ function fold(g: string): string {
   return n;
 }
 
+/** Federal Register page markers ("[[Page 30158]]"), which fall inside sentences: read as a space (7.0.0). */
+const PAGE_MARKER = /\[\[Page\s+\d+\]\]/g;
+
+const isAlnum = (ch: string | undefined) => ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
+
 export function normalizeWithMap(input: string): NormalizedText {
   const out: string[] = [];
   const map: number[] = [];
@@ -92,7 +99,14 @@ export function normalizeWithMap(input: string): NormalizedText {
     map.push(start);
     ends.push(end);
   };
+  const markers = [...input.matchAll(PAGE_MARKER)].map((m) => [m.index!, m.index! + m[0].length] as const);
+  const inMarker = (i: number) => markers.some(([a, b]) => i >= a && i < b);
   for (const g of graphemes(input)) {
+    if (markers.length && inMarker(g.start)) {
+      if (pendingSpace < 0) pendingSpace = g.start;
+      pendingEnd = g.end;
+      continue;
+    }
     const folded = fold(g.text);
     // A folded grapheme may expand (ligatures) or turn into a space (compatibility spaces).
     for (const ch of folded.length ? [...folded] : []) {
@@ -106,7 +120,11 @@ export function normalizeWithMap(input: string): NormalizedText {
         if (out.length > 0) push(' ', pendingSpace, pendingEnd);
         pendingSpace = -1;
       }
-      if (SINGLE_QUOTES.has(ch)) push("'", g.start, g.end);
+      // Two single quotes or backticks written as one double quote (``…'', the Federal Register's form): '"' (7.0.0).
+      if ((SINGLE_QUOTES.has(ch) || ch === "'") && out[out.length - 1] === "'" && ends[ends.length - 1] === g.start && pendingSpace < 0) {
+        out[out.length - 1] = '"';
+        ends[ends.length - 1] = g.end;
+      } else if (SINGLE_QUOTES.has(ch)) push("'", g.start, g.end);
       else if (DOUBLE_QUOTES.has(ch)) push('"', g.start, g.end);
       else if (DASHES.has(ch)) push('-', g.start, g.end);
       else if (ch === '…') {
@@ -116,7 +134,12 @@ export function normalizeWithMap(input: string): NormalizedText {
       } else push(ch, g.start, g.end);
     }
   }
-  return { text: out.join(''), map, ends };
+  // A word a line wrap split at its hyphen ("fire- resistant", "CFM56- 7B22", "CF- 2025-20"): no space
+  // after a hyphen that is attached to a letter or digit and followed by one (7.0.0). A free-standing
+  // dash ("plan - 30-day") is left as it is.
+  const keep: boolean[] = out.map((ch, i) => !(ch === ' ' && out[i - 1] === '-' && isAlnum(out[i - 2]) && isAlnum(out[i + 1])));
+  if (keep.every(Boolean)) return { text: out.join(''), map, ends };
+  return { text: out.filter((_, i) => keep[i]).join(''), map: map.filter((_, i) => keep[i]), ends: ends.filter((_, i) => keep[i]) };
 }
 
 export function normalize(input: string): string {
@@ -138,6 +161,47 @@ function isDigit(ch: string | undefined): boolean {
  * separator BETWEEN TWO DIGITS is kept ("3.5", "1,000", "10-20"), because
  * deleting it would merge two numbers into a different one.
  */
+/** Keep only the characters `pick` accepts, with their offsets: the shape every filter here returns. */
+function filtered(norm: NormalizedText, pick: (ch: string, i: number, t: string) => boolean): NormalizedText {
+  const t = norm.text;
+  const out: string[] = [];
+  const map: number[] = [];
+  const ends: number[] = [];
+  for (let i = 0; i < t.length; i++) {
+    if (!pick(t[i], i, t)) continue;
+    out.push(t[i]);
+    map.push(norm.map[i]);
+    ends.push(norm.ends[i]);
+  }
+  return { text: out.join(''), map, ends };
+}
+
+/**
+ * Lower case, character for character, keeping every offset (10.1.0, the owner's brief of 2026-12-02,
+ * item 3). Only for the tolerant tier: a unit written "LUFS" in the document and "lufs" in a quote is
+ * the same unit. A character whose lower case is longer than itself (İ) is left as it is, so the map
+ * stays one to one.
+ */
+export function foldCase(norm: NormalizedText): NormalizedText {
+  const text = [...norm.text].map((ch) => {
+    const low = ch.toLowerCase();
+    return low.length === ch.length ? low : ch;
+  });
+  return { text: text.join(''), map: [...norm.map], ends: [...norm.ends] };
+}
+
+/**
+ * Drop a space between a number and a unit, so "-14 LUFS" and "-14LUFS" meet (10.1.0, item 3). Only
+ * for the tolerant tier, and only at a digit/letter boundary: a space between two words stays, so two
+ * sentences never run together.
+ */
+export function dropUnitSpaces(norm: NormalizedText): NormalizedText {
+  const t = norm.text;
+  const digit = (ch: string | undefined) => ch !== undefined && ch >= '0' && ch <= '9';
+  const letter = (ch: string | undefined) => ch !== undefined && /\p{L}/u.test(ch);
+  return filtered(norm, (ch, i) => !(ch === ' ' && ((digit(t[i - 1]) && letter(t[i + 1])) || (letter(t[i - 1]) && digit(t[i + 1])))));
+}
+
 export function stripPunctuation(norm: NormalizedText): NormalizedText {
   const out: string[] = [];
   const map: number[] = [];

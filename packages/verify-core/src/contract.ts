@@ -43,6 +43,12 @@ export const FAILURE_REASONS = [
   'deadline',
   'provider_error',
   'deliberation_disagreement',
+  // A source sentence shares the claim's figures and key terms but no model confirmed it states
+  // the claim: possibly the same fact in other words. The candidate passage is shown (rules-next).
+  'possible_paraphrase',
+  // Code found the support but cannot confirm a part of it a reader must check (an absence claim
+  // whose passage does not show the negation or its out-of-scope heading) (rules-next).
+  'needs_review',
   // Code-only runs (CI regression gate, benchmark baselines): no adjudicator was configured.
   'not_adjudicated',
 ] as const;
@@ -154,6 +160,8 @@ export interface Span {
   role: 'supports' | 'conflicts' | 'qualifies';
   /** sha256 of the full source text, so the span can be checked against the original later. */
   source_hash: string;
+  /** The source's title, else its id: every passage is named by its source (13.0.0). Not part of any ledger payload. */
+  source_name?: string;
 }
 
 export interface Provenance {
@@ -204,11 +212,25 @@ export interface CostLine {
   cost_cents: number;
 }
 
+/** Why a result is incomplete. model_unavailable: the claim-extraction or adjudication model could not be reached (out of credit, key rejected, rate limited, provider error or timeout). */
+export const INCOMPLETE_REASONS = ['model_unavailable'] as const;
+export type IncompleteReason = (typeof INCOMPLETE_REASONS)[number];
+
 export interface VerifyResponseBody {
   schema_version: typeof SCHEMA_VERSION;
   request_id: string;
   evidence_ledger_id: string | null;
-  status: 'completed' | 'partial' | 'failed';
+  /**
+   * completed: every claim was checked. partial: some claims were not checked because of a
+   * limit (cost ceiling, time limit, claim cap). incomplete: a checking model was unavailable
+   * (incomplete_reason "model_unavailable"), so the verdicts are not a full check; retry later.
+   * failed: nothing could be checked. Only completed results are billed.
+   */
+  status: 'completed' | 'partial' | 'incomplete' | 'failed';
+  /** Set when status is "incomplete". */
+  incomplete_reason?: IncompleteReason;
+  /** Set when status is "incomplete": seconds to wait before retrying. */
+  retry_after_seconds?: number;
   overall_status: OverallStatus;
   release_recommendation: ReleaseRecommendation;
   release_reasons: string[];

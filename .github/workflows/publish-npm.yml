@@ -1,0 +1,82 @@
+# Stages one npm package, with provenance, for a person to approve on npmjs.com with two-factor authentication.
+# Nothing is published by this workflow alone:
+#   - it runs by hand only (Actions → Publish to npm → Run workflow), for a signed tag <package>-v<version> on main;
+#     a pushed tag runs nothing;
+#   - it runs in the GitHub environment "npm", whose required reviewer the owner sets;
+#   - it refuses a release with a commit that reached main without a merged pull request or is unsigned
+#     (scripts/release-commit-check.mjs);
+#   - it STAGES the version (npm stage publish). The version goes live only when a maintainer approves it on npmjs.com
+#     (Staged Packages) or with `npm stage approve`, which asks for two-factor authentication.
+#
+# Authentication is npm trusted publishing (OIDC, no token): on npmjs.com, each package names this repository, this
+# workflow file (publish-npm.yml) and the environment "npm", allowed to stage only. npm accepts a trusted publisher
+# only for a package that already exists. For a package's FIRST version, the owner may put a granular access token
+# WITHOUT 2FA bypass, expiring in a day, in the environment secret NPM_STAGE_TOKEN: such a token can stage and cannot
+# publish. After that first version is approved, add the trusted publisher and delete the token.
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'The package (its folder under packages/)'
+        required: true
+        type: choice
+        options: [gate-executor, agent, verify-core, xyn-check, verify-policy, verify-parity, verify-sdk, verify-bench, verify-cli, verify-mcp, xyntherium]
+      tag:
+        description: 'The release tag, <package>-v<package.json version>: signed, pushed, and on main'
+        required: true
+      since:
+        description: 'Where the commit check starts (a tag or sha): the previous release of this package, or the commit before its first'
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    environment: npm
+    env:
+      PKG: ${{ inputs.package }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - name: The tag is this package's, names its version, is signed by a release key, and is on main
+        run: |
+          case "$PKG" in gate-executor|agent|verify-core|xyn-check|verify-policy|verify-parity|verify-sdk|verify-bench|verify-cli|verify-mcp|xyntherium) ;; *) echo "::error::unknown package $PKG"; exit 1 ;; esac
+          case "$TAG" in "$PKG"-v*) ;; *) echo "::error::release tags for $PKG are $PKG-v<version>"; exit 1 ;; esac
+          test "${TAG#"$PKG"-v}" = "$(node -p "require('./packages/$PKG/package.json').version")" || { echo "::error::$TAG is not the version in packages/$PKG/package.json"; exit 1; }
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git config gpg.ssh.allowedSignersFile .github/allowed_signers
+          git verify-tag "$TAG"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+      - name: Every commit reached main through a pull request and is signed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: node scripts/release-commit-check.mjs --to "refs/tags/$TAG" --since "$SINCE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing and staged publishing (11.15.0 or later), pinned
+        run: npm install -g npm@11.21.3
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+      - name: Stage with provenance; a person approves it on npmjs.com with two-factor authentication
+        working-directory: packages/${{ inputs.package }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+        run: npm stage publish --provenance --access public
