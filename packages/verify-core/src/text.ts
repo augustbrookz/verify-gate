@@ -1,9 +1,47 @@
 /**
- * Tokenisation helpers shared by qualifier comparison, retrieval and claim
+ * Tokenization helpers shared by qualifier comparison, retrieval and claim
  * checks. Deliberately simple and deterministic: lowercase word tokens, a
  * light suffix stemmer, a fixed stopword list.
  */
 import { normalize } from './normalize';
+import { rulesNext } from './profile';
+
+/**
+ * rules-next: British and American spellings of one word compare equal. Both sides of every
+ * comparison go through the same folding, so a fold that also changes a word with no
+ * counterpart ("promise" → "promize") is harmless; only the pairs matter. Doubled consonants
+ * ("cancelled", "travelling", "enrolment") already meet through the stemmer.
+ */
+const UK_US_WORDS: Record<string, string> = {
+  licence: 'license', licences: 'licenses', licenced: 'licensed', licencing: 'licensing',
+  defence: 'defense', defences: 'defenses', offence: 'offense', offences: 'offenses', pretence: 'pretense',
+  centre: 'center', centres: 'centers', centred: 'centered', metre: 'meter', metres: 'meters', litre: 'liter', litres: 'liters',
+  theatre: 'theater', fibre: 'fiber', fibres: 'fibers', calibre: 'caliber', sabre: 'saber', sombre: 'somber', spectre: 'specter',
+  lustre: 'luster', meagre: 'meager', manoeuvre: 'maneuver', manoeuvres: 'maneuvers',
+  catalogue: 'catalog', catalogues: 'catalogs', dialogue: 'dialog', dialogues: 'dialogs', analogue: 'analog', analogues: 'analogs',
+  programme: 'program', programmes: 'programs', grey: 'gray', tyre: 'tire', tyres: 'tires', aluminium: 'aluminum',
+  judgement: 'judgment', judgements: 'judgments', ageing: 'aging', acknowledgement: 'acknowledgment', acknowledgements: 'acknowledgments',
+  cheque: 'check', cheques: 'checks', enquiry: 'inquiry', enquiries: 'inquiries', enquire: 'inquire', plough: 'plow',
+  sceptical: 'skeptical', mould: 'mold', moulds: 'molds', draught: 'draft', kerb: 'curb', jewellery: 'jewelry',
+  practise: 'practice', practised: 'practiced', practises: 'practices', practising: 'practicing', skilful: 'skillful', wilful: 'willful',
+  instalment: 'installment', instalments: 'installments', fulfil: 'fulfill', fulfils: 'fulfills', fulfilment: 'fulfillment',
+};
+
+export function usSpelling(word: string): string {
+  const w = word.toLowerCase();
+  const listed = UK_US_WORDS[w];
+  if (listed) return listed;
+  // colour → color, behaviour → behavior, favourite → favorite, honourable → honorable.
+  let m = /^([a-z]{2,})our(s|ed|ing|ite|ites|able|ably|ful|less|er|ers|ist|ists|ism)?$/.exec(w);
+  if (m) return `${m[1]}or${m[2] ?? ''}`;
+  // organise → organize, organisation → organization, customised → customized.
+  m = /^([a-z]{3,})is(e|es|ed|ing|er|ers|ation|ations|able)$/.exec(w);
+  if (m) return `${m[1]}iz${m[2]}`;
+  // analyse → analyze, paralysed → paralyzed.
+  m = /^([a-z]{3,})ys(e|es|ed|ing|er|ers)$/.exec(w);
+  if (m) return `${m[1]}yz${m[2]}`;
+  return w;
+}
 
 export const STOPWORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'by', 'with', 'as',
@@ -24,7 +62,7 @@ export function words(text: string): string[] {
 
 /** A light, deterministic suffix stemmer (enough to match enrolled/enrollment/enrolls). */
 export function stem(word: string): string {
-  let w = word.toLowerCase();
+  let w = rulesNext() ? usSpelling(word) : word.toLowerCase();
   if (w.length <= 3 || /^\d/.test(w)) return w;
   for (const [suffix, min] of [
     ['ations', 5], ['ation', 5], ['ments', 5], ['ment', 5], ['ingly', 5], ['ing', 4], ['edly', 5],

@@ -1,5 +1,5 @@
 /**
- * The published, reproducible verify_answer examples (shown on /docs/mcp and /developers,
+ * The published, reproducible verify_answer examples (shown on /mcp and /developers,
  * and in this package's README). Calls with exactly these inputs are counted as demo checks,
  * not real use, by the hosted server's instrumentation; only a hash is compared.
  */

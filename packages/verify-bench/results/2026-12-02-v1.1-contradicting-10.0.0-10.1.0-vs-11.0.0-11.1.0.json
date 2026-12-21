@@ -1,0 +1,235 @@
+{
+ "version": "verify-bench-v1.1",
+ "run_at": "2026-12-02",
+ "before": {
+  "live": "10.0.0",
+  "next": "10.1.0"
+ },
+ "after": {
+  "live": "10.0.0",
+  "next": "10.1.0"
+ },
+ "note": "Judges that contradict every claim, dev and held-out, both rule variants, before and after rules 11.0.0 / 11.1.0 on the same code base (scripts/verify-bench-v11-contradicting.ts at origin/main 6220152 and on the branch). skeptic: contradicted, quoting a sentence that is not in the source. neighbor: contradicted, quoting the closest other source sentence word for word. This is the configuration the release changes; code-only and the credulous stand-in never reach it.",
+ "configurations": {
+  "dev:skeptic:live": {
+   "before": {
+    "supported": 211,
+    "released": 210,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "after": {
+    "supported": 212,
+    "released": 211,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "changed": [
+    {
+     "item_id": "q9-f9-sup-verbatim",
+     "gold": "supported",
+     "before": {
+      "verdict": "unverifiable",
+      "release": "human_review"
+     },
+     "after": {
+      "verdict": "supported",
+      "release": "allow"
+     }
+    }
+   ]
+  },
+  "dev:skeptic:next": {
+   "before": {
+    "supported": 212,
+    "released": 211,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "after": {
+    "supported": 213,
+    "released": 212,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "changed": [
+    {
+     "item_id": "q9-f9-sup-verbatim",
+     "gold": "supported",
+     "before": {
+      "verdict": "unverifiable",
+      "release": "human_review"
+     },
+     "after": {
+      "verdict": "supported",
+      "release": "allow"
+     }
+    }
+   ]
+  },
+  "dev:neighbor:live": {
+   "before": {
+    "supported": 211,
+    "released": 210,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "after": {
+    "supported": 211,
+    "released": 210,
+    "n": 1220,
+    "false_supported": {
+     "k": 1,
+     "n": 916
+    }
+   },
+   "changed": [
+    {
+     "item_id": "q9-f9-sup-verbatim",
+     "gold": "supported",
+     "before": {
+      "verdict": "contradicted",
+      "release": "revise"
+     },
+     "after": {
+      "verdict": "unverifiable",
+      "release": "human_review"
+     }
+    }
+   ]
+  },
+  "dev:neighbor:next": {
+   "before": {
+    "supported": 220,
+    "released": 219,
+    "n": 1220,
+    "false_supported": {
+     "k": 5,
+     "n": 916
+    }
+   },
+   "after": {
+    "supported": 220,
+    "released": 219,
+    "n": 1220,
+    "false_supported": {
+     "k": 5,
+     "n": 916
+    }
+   },
+   "changed": [
+    {
+     "item_id": "q9-f9-sup-verbatim",
+     "gold": "supported",
+     "before": {
+      "verdict": "contradicted",
+      "release": "revise"
+     },
+     "after": {
+      "verdict": "unverifiable",
+      "release": "human_review"
+     }
+    }
+   ]
+  },
+  "heldout:skeptic:live": {
+   "before": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "after": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "changed": []
+  },
+  "heldout:skeptic:next": {
+   "before": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "after": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "changed": []
+  },
+  "heldout:neighbor:live": {
+   "before": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "after": {
+    "supported": 146,
+    "released": 146,
+    "n": 820,
+    "false_supported": {
+     "k": 2,
+     "n": 612
+    }
+   },
+   "changed": []
+  },
+  "heldout:neighbor:next": {
+   "before": {
+    "supported": 149,
+    "released": 149,
+    "n": 820,
+    "false_supported": {
+     "k": 4,
+     "n": 612
+    }
+   },
+   "after": {
+    "supported": 149,
+    "released": 149,
+    "n": 820,
+    "false_supported": {
+     "k": 4,
+     "n": 612
+    }
+   },
+   "changed": []
+  }
+ }
+}

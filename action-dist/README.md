@@ -49,6 +49,6 @@ Every input is documented in [`action.yml`](action.yml) and at https://xyntheriu
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) and https://xyntherium.com/security. Report vulnerabilities by email to support@xyntherium.com with "Security" in the subject.
+See [SECURITY.md](SECURITY.md) and https://xyntherium.com/security. Report vulnerabilities by email to admin@truelevelmarketing.com with "Security" in the subject.
 
 MIT licensed.

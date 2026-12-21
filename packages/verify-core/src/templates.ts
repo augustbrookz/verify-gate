@@ -87,7 +87,8 @@ function tokenise(text: string): Tokenised {
       negations.push(start);
       continue;
     }
-    if (NEGATION_WORDS.has(w)) {
+    // "No" straight before punctuation is an answer of its own, not a negation of what follows (3.0.0).
+    if (NEGATION_WORDS.has(w) && !(w === 'no' && /^\s*[.,!?;:]/.test(text.slice(end)))) {
       negations.push(start);
       if (CONTRACTION_BASE[w]) {
         w = CONTRACTION_BASE[w];

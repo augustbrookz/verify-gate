@@ -105,7 +105,7 @@ describe('document change mode in a pull request', () => {
     expect(pc.title).toBe('Policy changed: 2 answers need review');
     expect(pc.tests.map((t) => [t.id, t.verdict_before, t.verdict_after, t.decision, t.reported])).toEqual([
       ['annual-refund-window', 'supported', 'contradicted', 'block', 'warn'],
-      ['refund-payment-method', 'supported', 'supported', 'block', 'warn'],
+      ['refund-payment-method', 'supported', 'unsupported', 'block', 'warn'],
       ['monthly-not-refundable', 'supported', 'supported', 'pass', 'pass'],
     ]);
     expect(pc.unprotected).toEqual([{ path: 'kb/promotions.md', source_id: null, reason: 'not_a_source', change_kind: 'real' }]);

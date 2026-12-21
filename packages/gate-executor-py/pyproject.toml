@@ -1,0 +1,26 @@
+[project]
+name = "xyntherium-gate-executor"
+version = "0.1.0"
+description = "Check a Xyntherium gate token where the side effect happens: refuse any action that is not exactly the one approved."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.8"
+dependencies = []
+keywords = ["agents", "gate", "tokens", "ml-dsa", "ed25519"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://xyntherium.com/docs/gate"
+Source = "https://github.com/augustbrookz/verify-gate/tree/main/packages/gate-executor-py"
+Issues = "https://github.com/augustbrookz/verify-gate/issues"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["xyntherium_gate_executor"]

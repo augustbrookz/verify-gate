@@ -1,0 +1,48 @@
+{
+  "name": "@xyntherium/gate-executor",
+  "version": "0.1.0",
+  "description": "Check a Xyntherium gate token where the side effect happens: refuse any action that is not exactly the one approved.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../../scripts/fix-esm-specifiers.mjs dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "agents",
+    "gate",
+    "tokens",
+    "ml-dsa",
+    "ed25519"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustbrookz/verify-gate.git",
+    "directory": "packages/gate-executor"
+  },
+  "homepage": "https://xyntherium.com/docs/gate",
+  "bugs": {
+    "url": "https://github.com/augustbrookz/verify-gate/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

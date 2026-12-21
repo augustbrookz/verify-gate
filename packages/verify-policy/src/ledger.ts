@@ -26,7 +26,7 @@
  * No claim text, answer, prompt or source text is in the ledger unless
  * run.include_text is true: hashes, offsets and statuses only.
  */
-import { CORE_VERSION, entryHash, jcs, jcsBytes, RULES_VERSION, SCHEMA_VERSION, sha256Hex } from '@xyntherium/verify-core';
+import { CORE_VERSION, DEFAULT_RULES_VERSION, entryHash, jcs, jcsBytes, SCHEMA_VERSION, sha256Hex } from '@xyntherium/verify-core';
 import type { ParityRecord } from '@xyntherium/verify-parity';
 import type { GateClaim } from './claims';
 import type { GateDecision, GatePolicy } from './defaults';
@@ -154,8 +154,9 @@ export interface GateLedgerV1 {
 
 const FORMULA = 'entry_hash = sha256(prev_hash_or_GENESIS | payload_hash | seq | run_id); payload_hash = sha256(JCS(payload))';
 
-export function engineInfo(): RunInfo['engine'] {
-  return { core_version: CORE_VERSION, rules_version: RULES_VERSION, policy_version: POLICY_VERSION, verify_schema: SCHEMA_VERSION };
+/** `rulesVersion`: the rules the run's engine used (the hosted Gate follows the verify_rules_next flag). */
+export function engineInfo(rulesVersion: string = DEFAULT_RULES_VERSION): RunInfo['engine'] {
+  return { core_version: CORE_VERSION, rules_version: rulesVersion, policy_version: POLICY_VERSION, verify_schema: SCHEMA_VERSION };
 }
 
 export function summarize(cases: LedgerCase[]): LedgerSummary {

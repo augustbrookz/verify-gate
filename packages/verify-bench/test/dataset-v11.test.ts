@@ -104,7 +104,7 @@ describe('verify-bench v1.1 dataset', () => {
         }
       }
     }
-  });
+  }, 30_000); // reads every source text
 });
 
 describe('the /verify/benchmark/method facts', () => {

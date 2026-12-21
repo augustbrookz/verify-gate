@@ -1,0 +1,99 @@
+# Publishes one Python package to PyPI through trusted publishing (no token), with PyPI attestations (PEP 740) that
+# link each file to this repository, this workflow and the commit it was built from.
+#   - it runs by hand only (Actions → Publish to PyPI → Run workflow), for a signed tag <package>-v<version> on main;
+#     a pushed tag runs nothing;
+#   - the build runs first, with no publishing rights, after the commit check (scripts/release-commit-check.mjs);
+#   - the upload runs in the GitHub environment "pypi", whose required reviewer the owner sets, and only it can ask
+#     GitHub for the identity PyPI trusts.
+# On PyPI, each project names this repository, this workflow file (publish-pypi.yml) and the environment "pypi". For a
+# project that doesn't exist yet, that is a "pending publisher"; the first upload creates the project.
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'The package (its folder under packages/)'
+        required: true
+        type: choice
+        options: [gate-executor-py, agent-py]
+      tag:
+        description: 'The release tag, <package>-v<pyproject.toml version>: signed, pushed, and on main'
+        required: true
+      since:
+        description: 'Where the commit check starts (a tag or sha): the previous release of this package, or the commit before its first'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-pypi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PKG: ${{ inputs.package }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: The tag is this package's, names its version, is signed by a release key, and is on main
+        run: |
+          case "$PKG" in gate-executor-py|agent-py) ;; *) echo "::error::unknown package $PKG"; exit 1 ;; esac
+          case "$TAG" in "$PKG"-v*) ;; *) echo "::error::release tags for $PKG are $PKG-v<version>"; exit 1 ;; esac
+          test "${TAG#"$PKG"-v}" = "$(python -I -c "import sys, tomllib; print(tomllib.load(open(sys.argv[1], 'rb'))['project']['version'])" "packages/$PKG/pyproject.toml")" || { echo "::error::$TAG is not the version in packages/$PKG/pyproject.toml"; exit 1; }
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git config gpg.ssh.allowedSignersFile .github/allowed_signers
+          git verify-tag "$TAG"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Every commit reached main through a pull request and is signed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: node scripts/release-commit-check.mjs --to "refs/tags/$TAG" --since "$SINCE"
+      - name: The package's own tests
+        run: |
+          case "$PKG" in
+            gate-executor-py) python -I packages/gate-executor-py/tests/test_suite.py bench/gate-tokens/cases.json ;;
+            agent-py) python -I packages/agent-py/tests/test_agent.py ;;
+          esac
+      - name: Build tools, pinned
+        run: python -m pip install build==1.6.1 twine==7.0.0
+      - run: python -m build "packages/$PKG" --outdir dist
+      - run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist/
+      - name: Upload to PyPI through trusted publishing, with attestations
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true

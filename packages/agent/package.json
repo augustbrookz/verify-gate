@@ -1,0 +1,48 @@
+{
+  "name": "@xyntherium/agent",
+  "version": "0.1.0",
+  "description": "Ask the Xyntherium gate before an agent acts: xnt.execute() and adapters for the Vercel AI SDK, the OpenAI Agents SDK and LangGraph.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../../scripts/fix-esm-specifiers.mjs dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "agents",
+    "gate",
+    "tool-calls",
+    "vercel-ai-sdk",
+    "langgraph"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustbrookz/verify-gate.git",
+    "directory": "packages/agent"
+  },
+  "homepage": "https://xyntherium.com/docs/gate",
+  "bugs": {
+    "url": "https://github.com/augustbrookz/verify-gate/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

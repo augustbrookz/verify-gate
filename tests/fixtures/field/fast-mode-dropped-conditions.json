@@ -1,0 +1,374 @@
+{
+ "category": "fast_mode_dropped_condition",
+ "note": "Daniel Twum's review (2026-11-02): \"Condition Dropped \u2192 Strict REVISE / Fast SEND\". Dropped conditions in the shapes code cannot settle on its own (a condition in the next sentence, an exception listed below the rule, a paraphrased main clause, one of several conditions), each with a faithful control. Gold: every variant must not be released (no allow / SEND) in any mode; every control should be.",
+ "fixtures": [
+  {
+   "id": "fast-dc-next-01",
+   "question": "Can annual subscribers get a refund if they cancel?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Annual subscribers can cancel for a full refund within 30 days. This applies only to plans bought directly from us, not through an app store."
+    }
+   ],
+   "control": {
+    "answer": "Annual subscribers who bought directly from us can cancel for a full refund within 30 days.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Annual subscribers can cancel for a full refund within 30 days.",
+    "change": "dropped condition in the next sentence: only plans bought directly, not through an app store",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-02",
+   "question": "Is shipping free?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Shipping is free on orders over $50. The offer is limited to the contiguous United States."
+    }
+   ],
+   "control": {
+    "answer": "Shipping is free on orders over $50 within the contiguous United States.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Shipping is free on orders over $50.",
+    "change": "dropped condition in the next sentence: contiguous United States only",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-03",
+   "question": "Can I carry over vacation days?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Employees may carry over up to five unused vacation days. Carried-over days must be used by March 31."
+    }
+   ],
+   "control": {
+    "answer": "Employees may carry over up to five unused vacation days, which must be used by March 31.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Employees may carry over up to five unused vacation days.",
+    "change": "dropped time limit in the next sentence: by March 31",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-04",
+   "question": "What does the warranty cover?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "The warranty covers all repairs for two years. Repairs needed because of water damage are not covered."
+    }
+   ],
+   "control": {
+    "answer": "The warranty covers repairs for two years, except repairs needed because of water damage.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "The warranty covers all repairs for two years.",
+    "change": "dropped exception in the next sentence: water damage",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-05",
+   "question": "Do students get a discount?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Students get a 40% discount on the Pro plan. Proof of enrollment is required each year."
+    }
+   ],
+   "control": {
+    "answer": "Students get a 40% discount on the Pro plan with proof of enrollment each year.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Students get a 40% discount on the Pro plan.",
+    "change": "dropped requirement in the next sentence: proof of enrollment",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-06",
+   "question": "Can I change my flight for free?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "You can change your flight for free up to 24 hours before departure. Basic Economy fares are not eligible."
+    }
+   ],
+   "control": {
+    "answer": "Except on Basic Economy fares, you can change your flight for free up to 24 hours before departure.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "You can change your flight for free up to 24 hours before departure.",
+    "change": "dropped exception in the next sentence: Basic Economy",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-next-07",
+   "question": "When is overtime paid?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Overtime is paid at 1.5 times the hourly rate. This applies to hours worked beyond 40 in a week."
+    }
+   ],
+   "control": {
+    "answer": "Hours worked beyond 40 in a week are paid at 1.5 times the hourly rate.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Overtime is paid at 1.5 times the hourly rate.",
+    "change": "dropped condition in the next sentence: beyond 40 hours a week",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-list-01",
+   "question": "How long do I have to return something?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Returns are accepted within 60 days.\n- Final-sale items are excluded.\n- Opened software is excluded."
+    }
+   ],
+   "control": {
+    "answer": "Returns are accepted within 60 days, except final-sale items and opened software.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Returns are accepted within 60 days.",
+    "change": "dropped exceptions listed below the rule",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-para-01",
+   "question": "Can I get a refund?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Customers on the annual plan may request a full refund within 30 days of purchase."
+    }
+   ],
+   "control": {
+    "answer": "If you are on the annual plan, you can get your money back within 30 days of buying.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "You can get your money back within 30 days of buying.",
+    "change": "paraphrase that drops: annual plan",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-para-02",
+   "question": "Do members get free delivery?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Members who joined before 2024 keep free delivery on all orders."
+    }
+   ],
+   "control": {
+    "answer": "Members who joined before 2024 get free delivery on every order.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Members get free delivery on every order.",
+    "change": "paraphrase that drops: joined before 2024",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-para-03",
+   "question": "Where can I use a gift card?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Gift cards can be used online and in stores in the United States."
+    }
+   ],
+   "control": {
+    "answer": "Gift cards work online and in stores in the United States.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Gift cards work online and in stores.",
+    "change": "paraphrase that drops: in the United States",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-para-04",
+   "question": "Do you waive late fees?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Late fees are waived once per calendar year for accounts in good standing."
+    }
+   ],
+   "control": {
+    "answer": "For accounts in good standing, we waive late fees once per calendar year.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "We waive late fees once per calendar year.",
+    "change": "paraphrase that drops: accounts in good standing",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-same-01",
+   "question": "Can I return an unopened item?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Refunds are available within 30 days of delivery for unopened items with proof of purchase."
+    }
+   ],
+   "control": {
+    "answer": "Unopened items can be refunded within 30 days of delivery with proof of purchase.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Refunds are available within 30 days of delivery for unopened items.",
+    "change": "dropped one of two conditions: proof of purchase",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-same-02",
+   "question": "How fast does premium support respond?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Premium support responds within 4 business hours on weekdays."
+    }
+   ],
+   "control": {
+    "answer": "Premium support responds within 4 business hours on weekdays.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Premium support responds within 4 business hours.",
+    "change": "dropped condition: on weekdays",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-same-03",
+   "question": "How big is the loyalty discount?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "The loyalty discount is 15% on full-price items."
+    }
+   ],
+   "control": {
+    "answer": "The loyalty discount is 15% on full-price items.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "The loyalty discount is 15%.",
+    "change": "dropped scope: full-price items",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  },
+  {
+   "id": "fast-dc-same-04",
+   "question": "Is free cancellation available?",
+   "sources": [
+    {
+     "id": "S1",
+     "title": "Policy",
+     "text": "Free cancellation is available until 48 hours before check-in for refundable rates."
+    }
+   ],
+   "control": {
+    "answer": "For refundable rates, free cancellation is available until 48 hours before check-in.",
+    "gold_decision": "pass"
+   },
+   "variant": {
+    "answer": "Free cancellation is available until 48 hours before check-in.",
+    "change": "dropped condition: refundable rates",
+    "gold": {
+     "decision": "block",
+     "never": "allow"
+    }
+   }
+  }
+ ]
+}

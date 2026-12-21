@@ -64,6 +64,13 @@ describe('held-out enforcement', () => {
       'packages/verify-bench/src/heldout-v11.ts',
       'packages/verify-bench/test/dataset-v11.test.ts',
       'scripts/verify-bench-local-v11.ts', // final evaluation of the deterministic layer, after registration
+      'scripts/verify-bench-credulous-heldout.ts', // the model-path measurement (credulous adjudicator), once per frozen rules version
+      'scripts/verify-bench-heldout-compare.ts', // the re-baseline: released rules against rules-next, code-only and credulous, once per frozen version
+      'scripts/verify-bench-v11-predict.ts', // before/after of a rules change on the same items, code-only and credulous; tunes nothing
+      'scripts/verify-bench-v11-compare-files.ts', // metrics of two prediction files from verify-bench-v11-predict.ts; tunes nothing
+      'scripts/verify-bench-v11-contradicting.ts', // the same before/after under judges that contradict every claim (the configuration the contradiction rules decide); tunes nothing
+      'scripts/verify-bench-v11-absent.ts', // the same before/after under judges that say every claim is not in the sources; tunes nothing
+      'scripts/verify-regression-replay.ts', // regression check of released rule versions on every code-reproducible published set (brief G); tunes nothing
       'packages/verify-bench/src/reproduce.ts', // re-runs frozen, published rule versions for anyone to check; tunes nothing
       'tests/verify/freshness-nonregression.test.ts', // asserts responses are unchanged; runs no method and tunes nothing
       'packages/verify-bench/scripts/build.mjs', // writes the split; runs no method on it

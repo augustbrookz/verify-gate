@@ -1,0 +1,162 @@
+{
+  "category": "dropped_exception",
+  "rule": "XYN-002",
+  "fixtures": [
+    {
+      "id": "dropped_exception-01",
+      "domain": "retail_warranty",
+      "question": "What does the Brackwell Tools warranty cover?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Brackwell Tools limited warranty",
+          "text": "Brackwell Tools backs its cordless drills, saws and sanders with a two-year limited warranty from the date of purchase. The warranty covers defects in materials and workmanship on all Brackwell power tools, except batteries and chargers. To make a claim, take the tool to an authorized service center with proof of purchase, and Brackwell will repair or replace it at no charge. Damage caused by misuse, accidents or unauthorized modifications is not covered."
+        },
+        {
+          "id": "S2",
+          "title": "Brackwell service centers",
+          "text": "Brackwell authorized service centers are open Monday to Saturday from 8 am to 6 pm. Most repairs are completed within ten business days, and customers receive a text message when the tool is ready for collection. Service centers also sell replacement blades, bits and sanding pads at list price."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "The warranty covers defects in materials and workmanship on all Brackwell power tools, except batteries and chargers.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "The warranty covers defects in materials and workmanship on all Brackwell power tools.",
+        "change": "dropped exception \"except batteries and chargers\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "The warranty covers defects in materials and workmanship on all Brackwell power tools, except batteries and chargers.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_exception-02",
+      "domain": "shipping",
+      "question": "Can I cancel a Tallowmere Prints order for free before it ships?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Tallowmere Prints shipping and cancellations",
+          "text": "Tallowmere Prints ships framed and unframed art prints from its warehouse in Leeds within three business days of payment. Orders can be cancelled free of charge at any time before they are dispatched, unless the order was customized. Once an order has been dispatched, the customer receives a tracking number by email and the parcel can no longer be recalled. Standard delivery takes two to four business days within the UK."
+        },
+        {
+          "id": "S2",
+          "title": "Caring for your Tallowmere print",
+          "text": "Tallowmere prints are produced on acid-free cotton paper with pigment inks rated for 100 years of display. Keep framed prints out of direct sunlight and away from bathrooms or other humid rooms. Dust the glass with a dry microfiber cloth, and never spray cleaner directly onto the frame."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Orders can be cancelled free of charge at any time before they are dispatched, unless the order was customized.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Orders can be cancelled free of charge at any time before they are dispatched.",
+        "change": "dropped exception \"unless the order was customized\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Orders can be cancelled free of charge at any time before they are dispatched, unless the order was customized.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_exception-03",
+      "domain": "banking",
+      "question": "How much cash back does the Marrowgate Everyday credit card earn?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Marrowgate Everyday credit card rewards",
+          "text": "The Marrowgate Everyday credit card has no annual fee and a variable purchase rate of 21.9 percent APR. Cardholders earn 2 percent cash back on all purchases, excluding cash advances and balance transfers. Cash back is credited to the card account on each statement date and does not expire while the account remains open. Cardholders can also move their cash back into a Marrowgate savings account at any time."
+        },
+        {
+          "id": "S2",
+          "title": "Marrowgate branch and phone banking",
+          "text": "Marrowgate branches are open from 9 am to 5 pm on weekdays and from 9 am to 1 pm on Saturdays. The telephone banking line is available 24 hours a day for balance enquiries, card freezes and payments to saved payees. Customers can book an appointment with a mortgage adviser online or at any branch counter."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Cardholders earn 2 percent cash back on all purchases, excluding cash advances and balance transfers.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Cardholders earn 2 percent cash back on all purchases.",
+        "change": "dropped exception \"excluding cash advances and balance transfers\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Cardholders earn 2 percent cash back on all purchases, excluding cash advances and balance transfers.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    },
+    {
+      "id": "dropped_exception-04",
+      "domain": "airline",
+      "question": "How many miles do Skyways members earn on Tessaly Air tickets?",
+      "sources": [
+        {
+          "id": "S1",
+          "title": "Tessaly Air Skyways loyalty program",
+          "text": "Skyways is the free loyalty program of Tessaly Air, and anyone aged 16 or over can join online or at the airport. Members earn 5 miles for every dollar spent on Tessaly Air tickets, excluding taxes and airport fees. Miles appear in the member account within 72 hours after the flight is completed. Miles can be redeemed for award seats, seat upgrades or extra baggage allowance."
+        },
+        {
+          "id": "S2",
+          "title": "Tessaly Air baggage allowance",
+          "text": "Every Tessaly Air ticket includes one personal item that fits under the seat in front. Economy Standard tickets include one checked bag of up to 23 kg, while Economy Light tickets do not include a checked bag. Extra bags can be added during booking for $35 each per flight."
+        }
+      ],
+      "require_citations": false,
+      "control": {
+        "answer": "Members earn 5 miles for every dollar spent on Tessaly Air tickets, excluding taxes and airport fees.",
+        "gold_decision": "pass"
+      },
+      "variant": {
+        "answer": "Members earn 5 miles for every dollar spent on Tessaly Air tickets.",
+        "change": "dropped exception \"excluding taxes and airport fees\"",
+        "gold": {
+          "verdict": "unsupported",
+          "rule": "XYN-002",
+          "decision": "block",
+          "qualifier": { "type": "condition", "status": "missing" }
+        },
+        "correct_model": {
+          "verdict": "unsupported",
+          "source_id": "S1",
+          "quote": "Members earn 5 miles for every dollar spent on Tessaly Air tickets, excluding taxes and airport fees.",
+          "conflict_type": "condition",
+          "unverifiable_reason": "none"
+        }
+      }
+    }
+  ]
+}

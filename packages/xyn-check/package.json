@@ -1,0 +1,34 @@
+{
+  "name": "xyn-check",
+  "version": "0.1.0",
+  "description": "Check the Xyntherium gate yourself: a fixed list of attacks against its test mode, PASS or FAIL for each. Test keys only.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "xyn-check": "cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "attacks.mjs",
+    "verify-receipt.mjs",
+    "old-receipt.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustbrookz/verify-gate.git",
+    "directory": "packages/xyn-check"
+  },
+  "homepage": "https://www.xyntherium.com/docs/check-it-yourself",
+  "bugs": {
+    "url": "https://github.com/augustbrookz/verify-gate/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

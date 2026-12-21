@@ -4,7 +4,7 @@
 
 Please report it privately:
 - through GitHub's **Report a vulnerability** button on this repository's Security tab, or
-- by email to support@xyntherium.com with "Security" in the subject.
+- by email to admin@truelevelmarketing.com with "Security" in the subject.
 
 Do not open a public issue for it. We aim to acknowledge reports within two business days and to tell you what we will do about them within ten.
 

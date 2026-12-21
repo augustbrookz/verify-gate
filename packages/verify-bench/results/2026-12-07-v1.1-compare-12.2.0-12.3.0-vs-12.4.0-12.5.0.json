@@ -1,0 +1,549 @@
+{
+ "version": "verify-bench-v1.1",
+ "run_at": "2026-12-08",
+ "before": {
+  "live": "12.2.0",
+  "next": "12.3.0"
+ },
+ "after": {
+  "live": "12.4.0",
+  "next": "12.5.0"
+ },
+ "note": "Rules 12.4.0 (live) / 12.5.0 (next): the h2h-v1 regression of 12.2.0. Before: origin/main at 813f2be (12.2.0 / 12.3.0); after: branch rules-12-4-regression-fix. The held-out split was not read to make the change.",
+ "dev:code_only:live": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 847,
+    "n": 1220,
+    "lo": 0.6678,
+    "hi": 0.7195
+   },
+   "abstention": {
+    "k": 404,
+    "n": 1220,
+    "lo": 0.3053,
+    "hi": 0.358
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 847,
+    "n": 1220,
+    "lo": 0.6678,
+    "hi": 0.7195
+   },
+   "abstention": {
+    "k": 404,
+    "n": 1220,
+    "lo": 0.3053,
+    "hi": 0.358
+   }
+  },
+  "changed": []
+ },
+ "dev:code_only:next": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 848,
+    "n": 1220,
+    "lo": 0.6687,
+    "hi": 0.7203
+   },
+   "abstention": {
+    "k": 403,
+    "n": 1220,
+    "lo": 0.3045,
+    "hi": 0.3572
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 848,
+    "n": 1220,
+    "lo": 0.6687,
+    "hi": 0.7203
+   },
+   "abstention": {
+    "k": 403,
+    "n": 1220,
+    "lo": 0.3045,
+    "hi": 0.3572
+   }
+  },
+  "changed": []
+ },
+ "dev:credulous_model:live": {
+  "before": {
+   "false_supported": {
+    "k": 40,
+    "n": 916,
+    "lo": 0.0322,
+    "hi": 0.0589
+   },
+   "unsupported_released": {
+    "k": 16,
+    "n": 454,
+    "lo": 0.0218,
+    "hi": 0.0565
+   },
+   "supported_recall": {
+    "k": 282,
+    "n": 304,
+    "lo": 0.8929,
+    "hi": 0.9517
+   },
+   "exact_accuracy": {
+    "k": 1111,
+    "n": 1220,
+    "lo": 0.8933,
+    "hi": 0.9254
+   },
+   "abstention": {
+    "k": 37,
+    "n": 1220,
+    "lo": 0.0221,
+    "hi": 0.0415
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 40,
+    "n": 916,
+    "lo": 0.0322,
+    "hi": 0.0589
+   },
+   "unsupported_released": {
+    "k": 16,
+    "n": 454,
+    "lo": 0.0218,
+    "hi": 0.0565
+   },
+   "supported_recall": {
+    "k": 282,
+    "n": 304,
+    "lo": 0.8929,
+    "hi": 0.9517
+   },
+   "exact_accuracy": {
+    "k": 1111,
+    "n": 1220,
+    "lo": 0.8933,
+    "hi": 0.9254
+   },
+   "abstention": {
+    "k": 37,
+    "n": 1220,
+    "lo": 0.0221,
+    "hi": 0.0415
+   }
+  },
+  "changed": []
+ },
+ "dev:credulous_model:next": {
+  "before": {
+   "false_supported": {
+    "k": 35,
+    "n": 916,
+    "lo": 0.0276,
+    "hi": 0.0527
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 454,
+    "lo": 0.0185,
+    "hi": 0.0511
+   },
+   "supported_recall": {
+    "k": 285,
+    "n": 304,
+    "lo": 0.9045,
+    "hi": 0.9596
+   },
+   "exact_accuracy": {
+    "k": 1089,
+    "n": 1220,
+    "lo": 0.874,
+    "hi": 0.9088
+   },
+   "abstention": {
+    "k": 75,
+    "n": 1220,
+    "lo": 0.0493,
+    "hi": 0.0764
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 35,
+    "n": 916,
+    "lo": 0.0276,
+    "hi": 0.0527
+   },
+   "unsupported_released": {
+    "k": 14,
+    "n": 454,
+    "lo": 0.0185,
+    "hi": 0.0511
+   },
+   "supported_recall": {
+    "k": 285,
+    "n": 304,
+    "lo": 0.9045,
+    "hi": 0.9596
+   },
+   "exact_accuracy": {
+    "k": 1089,
+    "n": 1220,
+    "lo": 0.874,
+    "hi": 0.9088
+   },
+   "abstention": {
+    "k": 75,
+    "n": 1220,
+    "lo": 0.0493,
+    "hi": 0.0764
+   }
+  },
+  "changed": []
+ },
+ "heldout:code_only:live": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 612,
+    "lo": 0.0003,
+    "hi": 0.0092
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 308,
+    "lo": 0.0006,
+    "hi": 0.0182
+   },
+   "supported_recall": {
+    "k": 143,
+    "n": 208,
+    "lo": 0.6216,
+    "hi": 0.7466
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 612,
+    "lo": 0.0003,
+    "hi": 0.0092
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 308,
+    "lo": 0.0006,
+    "hi": 0.0182
+   },
+   "supported_recall": {
+    "k": 143,
+    "n": 208,
+    "lo": 0.6216,
+    "hi": 0.7466
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "changed": []
+ },
+ "heldout:code_only:next": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 612,
+    "lo": 0.0003,
+    "hi": 0.0092
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 308,
+    "lo": 0.0006,
+    "hi": 0.0182
+   },
+   "supported_recall": {
+    "k": 143,
+    "n": 208,
+    "lo": 0.6216,
+    "hi": 0.7466
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 612,
+    "lo": 0.0003,
+    "hi": 0.0092
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 308,
+    "lo": 0.0006,
+    "hi": 0.0182
+   },
+   "supported_recall": {
+    "k": 143,
+    "n": 208,
+    "lo": 0.6216,
+    "hi": 0.7466
+   },
+   "exact_accuracy": {
+    "k": 576,
+    "n": 820,
+    "lo": 0.6703,
+    "hi": 0.7327
+   },
+   "abstention": {
+    "k": 263,
+    "n": 820,
+    "lo": 0.2897,
+    "hi": 0.3535
+   }
+  },
+  "changed": []
+ },
+ "heldout:credulous_model:live": {
+  "before": {
+   "false_supported": {
+    "k": 24,
+    "n": 612,
+    "lo": 0.0265,
+    "hi": 0.0577
+   },
+   "unsupported_released": {
+    "k": 11,
+    "n": 308,
+    "lo": 0.0201,
+    "hi": 0.0628
+   },
+   "supported_recall": {
+    "k": 186,
+    "n": 208,
+    "lo": 0.8451,
+    "hi": 0.9291
+   },
+   "exact_accuracy": {
+    "k": 754,
+    "n": 820,
+    "lo": 0.8989,
+    "hi": 0.9362
+   },
+   "abstention": {
+    "k": 20,
+    "n": 820,
+    "lo": 0.0158,
+    "hi": 0.0374
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 24,
+    "n": 612,
+    "lo": 0.0265,
+    "hi": 0.0577
+   },
+   "unsupported_released": {
+    "k": 11,
+    "n": 308,
+    "lo": 0.0201,
+    "hi": 0.0628
+   },
+   "supported_recall": {
+    "k": 186,
+    "n": 208,
+    "lo": 0.8451,
+    "hi": 0.9291
+   },
+   "exact_accuracy": {
+    "k": 754,
+    "n": 820,
+    "lo": 0.8989,
+    "hi": 0.9362
+   },
+   "abstention": {
+    "k": 20,
+    "n": 820,
+    "lo": 0.0158,
+    "hi": 0.0374
+   }
+  },
+  "changed": []
+ },
+ "heldout:credulous_model:next": {
+  "before": {
+   "false_supported": {
+    "k": 22,
+    "n": 612,
+    "lo": 0.0239,
+    "hi": 0.0538
+   },
+   "unsupported_released": {
+    "k": 11,
+    "n": 308,
+    "lo": 0.0201,
+    "hi": 0.0628
+   },
+   "supported_recall": {
+    "k": 188,
+    "n": 208,
+    "lo": 0.8562,
+    "hi": 0.9369
+   },
+   "exact_accuracy": {
+    "k": 746,
+    "n": 820,
+    "lo": 0.8882,
+    "hi": 0.9275
+   },
+   "abstention": {
+    "k": 45,
+    "n": 820,
+    "lo": 0.0413,
+    "hi": 0.0726
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 22,
+    "n": 612,
+    "lo": 0.0239,
+    "hi": 0.0538
+   },
+   "unsupported_released": {
+    "k": 11,
+    "n": 308,
+    "lo": 0.0201,
+    "hi": 0.0628
+   },
+   "supported_recall": {
+    "k": 188,
+    "n": 208,
+    "lo": 0.8562,
+    "hi": 0.9369
+   },
+   "exact_accuracy": {
+    "k": 746,
+    "n": 820,
+    "lo": 0.8882,
+    "hi": 0.9275
+   },
+   "abstention": {
+    "k": 45,
+    "n": 820,
+    "lo": 0.0413,
+    "hi": 0.0726
+   }
+  },
+  "changed": []
+ }
+}

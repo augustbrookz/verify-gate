@@ -16,7 +16,7 @@
  * and `quote` is exactly source.slice(start, end), never the model's string.
  */
 import type { MatchType } from './contract';
-import { normalizeWithMap, stripPunctuation, type NormalizedText } from './normalize';
+import { dropUnitSpaces, foldCase, normalizeWithMap, stripPunctuation, type NormalizedText } from './normalize';
 
 export const MIN_QUOTE_CHARS = 8;
 export const MIN_QUOTE_WORDS = 2;
@@ -87,7 +87,21 @@ function wordCount(s: string): number {
   return s.split(/\s+/).filter(Boolean).length;
 }
 
-export function locateQuote(source: string, rawQuote: string): LocateResult {
+export interface LocateOptions {
+  /**
+   * Let the tolerant tier also ignore letter case and the space between a number and its unit, so a
+   * quote written "-14 lufs" or "-14LUFS" meets a source that writes "-14 LUFS" (10.1.0, the owner's
+   * brief of 2026-12-02, item 3).
+   *
+   * Off by default, and never on for the whole-claim verbatim rule: matching a claim to a source
+   * sentence through a case difference would release answers that are held today (backlog
+   * RN-001-case-only-proper-noun), which is a major change and needs its own held-out run. It is on
+   * where a model's cited quote is located, which only ever decides whether that quote is real.
+   */
+  tolerateCaseAndUnitSpacing?: boolean;
+}
+
+export function locateQuote(source: string, rawQuote: string, opts: LocateOptions = {}): LocateResult {
   const quote = (rawQuote ?? '').trim();
   if (!quote) return { ok: false, reason: 'empty' };
   if (quote.length > MAX_QUOTE_CHARS) return { ok: false, reason: 'too_long' };
@@ -132,19 +146,56 @@ export function locateQuote(source: string, rawQuote: string): LocateResult {
     }
   }
 
-  // Tier 3: punctuation-tolerant, capped.
-  const ps = stripPunctuation(ns);
+  // Tier 3: punctuation-tolerant, capped. The passes, in order, each one more lenient:
+  //   hyphenAsSpace  a hyphen read as a space on both sides, so a list a line wrap respaced
+  //                  ("-700C, - 800, and-900ER") meets its clean form (7.0.0);
+  //   unitSpace      no space between a number and a unit, so "-14 LUFS" meets "-14LUFS" (10.1.0);
+  //   caseFold       lower case on both sides, so "LUFS" meets "lufs" (10.1.0). A case or spacing
+  //                  difference is not counted as an edit, since both sides are compared folded; the
+  //                  match is still punctuation_tolerant, which carries its own penalty downstream.
+  const prep = (n: NormalizedText, o: { hyphenAsSpace: boolean; unitSpace: boolean; caseFold: boolean }): NormalizedText => {
+    let x = o.hyphenAsSpace ? { ...n, text: n.text.replace(/-/g, ' ') } : n;
+    if (o.unitSpace) x = dropUnitSpaces(x);
+    if (o.caseFold) x = foldCase(x);
+    return x;
+  };
+  const passes = [
+    { hyphenAsSpace: false, unitSpace: false, caseFold: false },
+    { hyphenAsSpace: true, unitSpace: false, caseFold: false },
+    ...(opts.tolerateCaseAndUnitSpacing
+      ? [
+          { hyphenAsSpace: false, unitSpace: true, caseFold: false },
+          { hyphenAsSpace: false, unitSpace: false, caseFold: true },
+          { hyphenAsSpace: false, unitSpace: true, caseFold: true },
+          { hyphenAsSpace: true, unitSpace: true, caseFold: true },
+        ]
+      : []),
+  ];
+  let capped: LocateResult | null = null;
+  for (const pass of passes) {
+    const ps = stripPunctuation(prep(ns, pass));
+    const hit = tier3(source, ps, candidates, nq.text, (c) => stripPunctuation(prep(normalizeWithMap(c), pass)), pass.caseFold);
+    // A pass that found the quote but over the edit cap is a real answer: a later, more lenient pass
+    // must not turn it into a match that was never within the cap.
+    if (hit?.ok === false) capped ??= hit;
+    if (hit?.ok) return hit;
+  }
+  return capped ?? { ok: false, reason: 'not_found' };
+}
+
+function tier3(source: string, ps: NormalizedText, candidates: string[], nqText: string, pqOf: (c: string) => NormalizedText, caseFold = false): LocateResult | null {
   for (const cand of candidates) {
-    const pq = stripPunctuation(normalizeWithMap(cand));
+    const pq = pqOf(cand);
     if (pq.text.length < MIN_QUOTE_CHARS) continue;
     const at = ps.text.indexOf(pq.text);
     if (at < 0) continue;
     const { start, end } = toOriginal(ps, at, at + pq.text.length);
     // Measure the edit distance on the normalised forms of what actually matched,
     // so the cap counts every punctuation difference between quote and source.
-    const matchedNorm = normalizeWithMap(source.slice(start, end)).text;
-    const quoteNorm = normalizeWithMap(cand).text.replace(/[.,;:!?'")\]]+$/, '');
-    const distance = editDistance(quoteNorm, matchedNorm) + (cand === nq.text ? 0 : 1);
+    const fold = (t: string) => (caseFold ? t.toLowerCase() : t);
+    const matchedNorm = fold(normalizeWithMap(source.slice(start, end)).text);
+    const quoteNorm = fold(normalizeWithMap(cand).text.replace(/[.,;:!?'")\]]+$/, ''));
+    const distance = editDistance(quoteNorm, matchedNorm) + (cand === nqText ? 0 : 1);
     if (distance > editCap(quoteNorm.length)) return { ok: false, reason: 'over_edit_cap' };
     return {
       ok: true,
@@ -158,8 +209,7 @@ export function locateQuote(source: string, rawQuote: string): LocateResult {
       },
     };
   }
-
-  return { ok: false, reason: 'not_found' };
+  return null;
 }
 
 /**

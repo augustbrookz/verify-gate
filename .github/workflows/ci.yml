@@ -7,14 +7,58 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install --no-audit --no-fund
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: '24' }
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm test
       - name: The committed Action bundle matches its sources
         run: git diff --exit-code -- packages/verify-action/dist
+
+  packages:
+    name: Packages are ready to publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: '24' }
+      - name: npm with staged publishing, as the publish workflow uses it
+        run: npm install -g npm@11.21.3
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: What npm would publish for each package
+        run: |
+          for p in gate-executor agent verify-core xyn-check verify-policy verify-parity verify-sdk verify-bench verify-cli verify-mcp xyntherium; do
+            echo "::group::$p"
+            (cd "packages/$p" && npm pack --dry-run) || exit 1
+            echo "::endgroup::"
+          done
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: { python-version: '3.12' }
+      - name: Build tools, pinned as the publish workflow pins them
+        run: python -m pip install build==1.6.1 twine==7.0.0
+      - name: What PyPI would receive for each Python package
+        run: |
+          for p in gate-executor-py agent-py; do
+            python -m build "packages/$p" --outdir "dist/$p"
+            python -m twine check --strict dist/$p/*
+          done
+
+  python:
+    name: Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix: { python: ['3.8', '3.13'] }
+    # 3.8, the oldest the packages support, has runner builds up to Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: { python-version: '${{ matrix.python }}' }
+      - run: python -I packages/gate-executor-py/tests/test_suite.py bench/gate-tokens/cases.json
+      - run: python -I packages/agent-py/tests/test_agent.py
+
   examples:
     name: Gate example (${{ matrix.example }})
     strategy:
@@ -22,8 +66,8 @@ jobs:
       matrix: { example: [support-bot, hr-assistant, docs-rag] }
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '20' }
       - name: Start the app under test
         if: hashFiles(format('examples/{0}/bot/server.mjs', matrix.example)) != ''

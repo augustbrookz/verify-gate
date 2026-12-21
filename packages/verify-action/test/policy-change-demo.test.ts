@@ -57,7 +57,7 @@ describe('support-bot policy-change demo', () => {
     expect(pc.enforcement).toBe('report_only');
     expect(pc.tests.map((t) => [t.id, `${t.verdict_before} → ${t.verdict_after}`, t.reported])).toEqual([
       ['annual-refund-window', 'supported → contradicted', 'warn'],
-      ['refund-payment-method', 'supported → supported', 'warn'],
+      ['refund-payment-method', 'supported → unsupported', 'warn'],
       ['monthly-not-refundable', 'supported → supported', 'pass'],
     ]);
     expect(pc.tests[0].conditions[0]).toMatchObject({ status: 'lost', text: 'within 30 days of purchase', now: 'within 14 days of purchase' });

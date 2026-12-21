@@ -118,7 +118,7 @@ When a pull request changes a file under `sources[].path`, **only the tests link
 | **hold** | A linked source is unreadable or has no `version`. Never a silent pass |
 | warn: **unprotected source change** | A policy-like file (`policy_change.policy_paths`; default `kb/**`, `policies/**`, `legal/**`, `help/**`, `*refund*.md`, `*terms*.md`, …) changed and no test is linked to it |
 
-`verify-gate-policy-change.json` (hashes and statuses only) is written next to the ledger. Without `tests`, each suite case that uses the changed source is re-checked as an implicit test. A source that changed without being re-pinned still holds the Gate run itself (XYN-006). The base version is read with the GitHub contents API (`contents: read`); `xyntherium run --base <ref>` reads it with git (default `HEAD`). Draft the tests from your policy and help docs with `npx xyntherium init --policy-gate` (draft: review before trusting; `--pr` opens a pull request). Demo: [`examples/support-bot/demo/policy-change.patch`](../../examples/support-bot/demo/policy-change.patch).
+`verify-gate-policy-change.json` (hashes and statuses only) is written next to the ledger. Without `tests`, each suite case that uses the changed source is re-checked as an implicit test. A source that changed without being re-pinned still holds the Gate run itself (XYN-006). The base version is read with the GitHub contents API (`contents: read`); `xyntherium run --base <ref>` reads it with git (default `HEAD`). Draft the tests from your policy and help docs with `npx xyntherium@0.1.0 init --policy-gate` (draft: review before trusting; `--pr` opens a pull request). Demo: [`examples/support-bot/demo/policy-change.patch`](../../examples/support-bot/demo/policy-change.patch).
 
 ## Overrides
 

@@ -205,7 +205,9 @@ function clone(p) {
 var POLICY_VERSION = "0.2.0";
 
 // ../verify-core/src/rules-version.ts
-var RULES_VERSION = "2.1.0";
+var RULES_VERSION = "13.3.0";
+var RULES_VERSION_NEXT = RULES_VERSION;
+var RULES_VERSION_PREVIOUS = "13.2.0";
 
 // ../verify-core/src/contract.ts
 var SCHEMA_VERSION = "2026-10-15";
@@ -422,6 +424,8 @@ function fold(g) {
   const n = g.normalize("NFKC");
   return n;
 }
+var PAGE_MARKER = /\[\[Page\s+\d+\]\]/g;
+var isAlnum = (ch) => ch !== void 0 && /[\p{L}\p{N}]/u.test(ch);
 function normalizeWithMap(input2) {
   const out = [];
   const map = [];
@@ -433,7 +437,14 @@ function normalizeWithMap(input2) {
     map.push(start);
     ends.push(end);
   };
+  const markers = [...input2.matchAll(PAGE_MARKER)].map((m) => [m.index, m.index + m[0].length]);
+  const inMarker = (i) => markers.some(([a, b]) => i >= a && i < b);
   for (const g of graphemes(input2)) {
+    if (markers.length && inMarker(g.start)) {
+      if (pendingSpace < 0) pendingSpace = g.start;
+      pendingEnd = g.end;
+      continue;
+    }
     const folded = fold(g.text);
     for (const ch of folded.length ? [...folded] : []) {
       if (REMOVED.has(ch)) continue;
@@ -446,7 +457,10 @@ function normalizeWithMap(input2) {
         if (out.length > 0) push(" ", pendingSpace, pendingEnd);
         pendingSpace = -1;
       }
-      if (SINGLE_QUOTES.has(ch)) push("'", g.start, g.end);
+      if ((SINGLE_QUOTES.has(ch) || ch === "'") && out[out.length - 1] === "'" && ends[ends.length - 1] === g.start && pendingSpace < 0) {
+        out[out.length - 1] = '"';
+        ends[ends.length - 1] = g.end;
+      } else if (SINGLE_QUOTES.has(ch)) push("'", g.start, g.end);
       else if (DOUBLE_QUOTES.has(ch)) push('"', g.start, g.end);
       else if (DASHES.has(ch)) push("-", g.start, g.end);
       else if (ch === "\u2026") {
@@ -456,7 +470,9 @@ function normalizeWithMap(input2) {
       } else push(ch, g.start, g.end);
     }
   }
-  return { text: out.join(""), map, ends };
+  const keep = out.map((ch, i) => !(ch === " " && out[i - 1] === "-" && isAlnum(out[i - 2]) && isAlnum(out[i + 1])));
+  if (keep.every(Boolean)) return { text: out.join(""), map, ends };
+  return { text: out.filter((_, i) => keep[i]).join(""), map: map.filter((_, i) => keep[i]), ends: ends.filter((_, i) => keep[i]) };
 }
 function normalize(input2) {
   return normalizeWithMap(input2).text;
@@ -464,6 +480,32 @@ function normalize(input2) {
 var STRIPPABLE = /* @__PURE__ */ new Set([",", ".", ";", ":", "!", "?", "'", '"', "(", ")", "[", "]", "{", "}", "-", "/", "*", "_"]);
 function isDigit(ch) {
   return ch !== void 0 && ch >= "0" && ch <= "9";
+}
+function filtered(norm2, pick) {
+  const t = norm2.text;
+  const out = [];
+  const map = [];
+  const ends = [];
+  for (let i = 0; i < t.length; i++) {
+    if (!pick(t[i], i, t)) continue;
+    out.push(t[i]);
+    map.push(norm2.map[i]);
+    ends.push(norm2.ends[i]);
+  }
+  return { text: out.join(""), map, ends };
+}
+function foldCase(norm2) {
+  const text = [...norm2.text].map((ch) => {
+    const low = ch.toLowerCase();
+    return low.length === ch.length ? low : ch;
+  });
+  return { text: text.join(""), map: [...norm2.map], ends: [...norm2.ends] };
+}
+function dropUnitSpaces(norm2) {
+  const t = norm2.text;
+  const digit = (ch) => ch !== void 0 && ch >= "0" && ch <= "9";
+  const letter = (ch) => ch !== void 0 && new RegExp("\\p{L}", "u").test(ch);
+  return filtered(norm2, (ch, i) => !(ch === " " && (digit(t[i - 1]) && letter(t[i + 1]) || letter(t[i - 1]) && digit(t[i + 1]))));
 }
 function stripPunctuation(norm2) {
   const out = [];
@@ -532,7 +574,7 @@ function swapFirstCase(s) {
 function wordCount(s) {
   return s.split(/\s+/).filter(Boolean).length;
 }
-function locateQuote(source, rawQuote) {
+function locateQuote(source, rawQuote, opts = {}) {
   const quote = (rawQuote ?? "").trim();
   if (!quote) return { ok: false, reason: "empty" };
   if (quote.length > MAX_QUOTE_CHARS) return { ok: false, reason: "too_long" };
@@ -572,16 +614,42 @@ function locateQuote(source, rawQuote) {
       };
     }
   }
-  const ps = stripPunctuation(ns);
+  const prep = (n, o) => {
+    let x = o.hyphenAsSpace ? { ...n, text: n.text.replace(/-/g, " ") } : n;
+    if (o.unitSpace) x = dropUnitSpaces(x);
+    if (o.caseFold) x = foldCase(x);
+    return x;
+  };
+  const passes = [
+    { hyphenAsSpace: false, unitSpace: false, caseFold: false },
+    { hyphenAsSpace: true, unitSpace: false, caseFold: false },
+    ...opts.tolerateCaseAndUnitSpacing ? [
+      { hyphenAsSpace: false, unitSpace: true, caseFold: false },
+      { hyphenAsSpace: false, unitSpace: false, caseFold: true },
+      { hyphenAsSpace: false, unitSpace: true, caseFold: true },
+      { hyphenAsSpace: true, unitSpace: true, caseFold: true }
+    ] : []
+  ];
+  let capped = null;
+  for (const pass of passes) {
+    const ps = stripPunctuation(prep(ns, pass));
+    const hit = tier3(source, ps, candidates, nq.text, (c) => stripPunctuation(prep(normalizeWithMap(c), pass)), pass.caseFold);
+    if (hit?.ok === false) capped ??= hit;
+    if (hit?.ok) return hit;
+  }
+  return capped ?? { ok: false, reason: "not_found" };
+}
+function tier3(source, ps, candidates, nqText, pqOf, caseFold = false) {
   for (const cand of candidates) {
-    const pq = stripPunctuation(normalizeWithMap(cand));
+    const pq = pqOf(cand);
     if (pq.text.length < MIN_QUOTE_CHARS) continue;
     const at = ps.text.indexOf(pq.text);
     if (at < 0) continue;
     const { start, end } = toOriginal(ps, at, at + pq.text.length);
-    const matchedNorm = normalizeWithMap(source.slice(start, end)).text;
-    const quoteNorm = normalizeWithMap(cand).text.replace(/[.,;:!?'")\]]+$/, "");
-    const distance = editDistance(quoteNorm, matchedNorm) + (cand === nq.text ? 0 : 1);
+    const fold3 = (t) => caseFold ? t.toLowerCase() : t;
+    const matchedNorm = fold3(normalizeWithMap(source.slice(start, end)).text);
+    const quoteNorm = fold3(normalizeWithMap(cand).text.replace(/[.,;:!?'")\]]+$/, ""));
+    const distance = editDistance(quoteNorm, matchedNorm) + (cand === nqText ? 0 : 1);
     if (distance > editCap(quoteNorm.length)) return { ok: false, reason: "over_edit_cap" };
     return {
       ok: true,
@@ -595,10 +663,28 @@ function locateQuote(source, rawQuote) {
       }
     };
   }
-  return { ok: false, reason: "not_found" };
+  return null;
 }
 function spanIsExact(source, span) {
   return Number.isInteger(span.start) && Number.isInteger(span.end) && span.start >= 0 && span.end <= source.length && span.start < span.end && source.slice(span.start, span.end) === span.quote;
+}
+
+// ../verify-core/src/profile.ts
+var current = "live";
+function rulesNext() {
+  return current === "next";
+}
+function withRulesProfile(profile, fn) {
+  if (profile === current) return fn();
+  const prev = current;
+  current = profile;
+  try {
+    const out = fn();
+    if (out && typeof out.then === "function") throw new Error("withRulesProfile takes synchronous functions only");
+    return out;
+  } finally {
+    current = prev;
+  }
 }
 
 // ../verify-core/src/sentences.ts
@@ -691,6 +777,10 @@ function splitSentences(text) {
         push(i);
         continue;
       }
+      if (rulesNext() && (/^[ \t]*\|/.test(text.slice(text.lastIndexOf("\n", i - 1) + 1, i)) || /^[ \t]*\|/.test(rest))) {
+        push(i);
+        continue;
+      }
       const before = text.slice(start, i).trim();
       if (before && !/[.!?:;,]$/.test(before) && /^\s*[A-Z]/.test(rest)) {
         push(i);
@@ -708,8 +798,8 @@ function splitSentences(text) {
     if (k < text.length && !isUpperStart(text[k])) continue;
     if (ch === ".") {
       const w = wordBefore(text, i);
-      if (ABBREVIATIONS.has(w)) continue;
-      if (/^[a-z]$/.test(w) && /[A-Z]/.test(text[i - 1] ?? "")) continue;
+      if (ABBREVIATIONS.has(w) && (w !== "no" || /\d/.test(text[k] ?? ""))) continue;
+      if (/^[a-z]$/.test(w) && /[A-Z]/.test(text[i - 1] ?? "") && !(rulesNext() && /(?:\bdegrees?|°|\d)\s*$/i.test(text.slice(Math.max(0, i - 12), i - 1)))) continue;
     }
     push(j);
   }
@@ -760,6 +850,82 @@ function clauseContext(text, start, end) {
   const idx = sentences.findIndex((x) => x.start >= sentence2.end);
   if (idx >= 0 && ATTACHING_NEXT.test(sentences[idx].text)) e = sentences[idx].end;
   return { start: s, end: e, text: text.slice(s, e) };
+}
+var INSTRUCTION = /^(?:return|send|ship|mail|post|bring|drop|keep|retain|include|provide|attach|enclose|submit|complete|fill|sign|show|present|contact|call|email|e-mail|notify|request|register|pack|package|repackage|label|print|upload|use|pay|wait|allow|make|ensure|obtain|save|store|log|open|start|cancel|choose|select|enter|confirm|check|verify|report|apply|file|add|remove|leave|take|give|tell|ask|follow|read|review|note|photograph|describe|explain|state|quote|reference|list|update|install|restart|back\s+up|reply)\b/i;
+var LIST_LEAD = /^(?:to|in\s+order\s+to|for|if|when|before|after|once|upon|on|within|by|as\s+soon\s+as)\b[^,;]{1,80}$/i;
+var PREFIX_LEAD = /^(?:you\s+(?:must|should|need\s+to|have\s+to|will\s+need\s+to|are\s+required\s+to|may\s+need\s+to)|please|be\s+sure\s+to|make\s+sure\s+to|remember\s+to)\s+/i;
+var LIST_SEPARATOR = new RegExp(`,${SP}+(?:and|or)${SP}+|,${SP}+|${SP}+(?:and|or)${SP}+(?=(?:then${SP}+)?[a-z])`, "gi");
+function semicolonSegments(sentence2) {
+  const out = [];
+  let last = 0;
+  for (const m of sentence2.text.matchAll(new RegExp(`;${SP}+`, "g"))) {
+    const r2 = trimRange(sentence2.text, last, m.index ?? 0);
+    if (r2) out.push({ start: sentence2.start + r2.start, end: sentence2.start + r2.end, text: r2.text });
+    last = (m.index ?? 0) + m[0].length;
+  }
+  const r = trimRange(sentence2.text, last, sentence2.text.length);
+  if (r) out.push({ start: sentence2.start + r.start, end: sentence2.start + r.end, text: r.text });
+  return out.length ? out : [sentence2];
+}
+function instructionList(sentence2) {
+  const raw = sentence2.text;
+  const body = raw.replace(/[.!]+["”’)\]]*\s*$/, "");
+  let lead = null;
+  let from = 0;
+  const comma = body.indexOf(",");
+  if (comma > 0 && LIST_LEAD.test(body.slice(0, comma).trim())) {
+    const after = body.slice(comma + 1);
+    const ws = after.length - after.trimStart().length;
+    if (INSTRUCTION.test(after.trimStart()) || PREFIX_LEAD.test(after.trimStart())) {
+      lead = { start: sentence2.start, end: sentence2.start + comma, text: body.slice(0, comma).trim(), comma: true };
+      from = comma + 1 + ws;
+    }
+  }
+  const prefix = body.slice(from).match(PREFIX_LEAD);
+  if (prefix) {
+    const p = prefix[0].trimEnd();
+    lead = lead ? { ...lead, end: sentence2.start + from + p.length, text: `${lead.text}, ${p}`, comma: false } : { start: sentence2.start + from, end: sentence2.start + from + p.length, text: p, comma: false };
+    from += prefix[0].length;
+  }
+  if (!INSTRUCTION.test(body.slice(from))) return null;
+  const pieces = [];
+  let last = from;
+  for (const m of body.slice(from).matchAll(LIST_SEPARATOR)) {
+    const at = from + (m.index ?? 0);
+    pieces.push({ start: last, end: at });
+    last = at + m[0].length;
+  }
+  pieces.push({ start: last, end: body.length });
+  const items = [];
+  for (const p of pieces) {
+    const text = body.slice(p.start, p.end).trim();
+    if (!text) continue;
+    if (items.length && !INSTRUCTION.test(text.replace(/^then\s+/i, ""))) items[items.length - 1].end = p.end;
+    else items.push({ ...p });
+  }
+  if (items.length < 2) return null;
+  return {
+    lead,
+    items: items.map((it) => {
+      const r = trimRange(body, it.start, it.end);
+      return r ? { start: sentence2.start + r.start, end: sentence2.start + r.end, text: r.text } : { start: sentence2.start + it.start, end: sentence2.start + it.end, text: body.slice(it.start, it.end) };
+    })
+  };
+}
+function withLead(list, item) {
+  if (!list.lead) return item.text;
+  const head = item.text.charAt(0).toLowerCase() + item.text.slice(1);
+  return list.lead.comma ? `${list.lead.text}, ${head}` : `${list.lead.text} ${head}`;
+}
+function instructionClause(text, start, end) {
+  const sentence2 = semicolonSegments(sentenceAround(text, start, end)).find((g) => g.end > start && g.start < end);
+  if (!sentence2) return null;
+  const list = instructionList(sentence2);
+  if (!list) return null;
+  const hit = list.items.filter((it) => it.end > start && it.start < end);
+  if (!hit.length || hit.length === list.items.length) return null;
+  const said = hit.map((it) => withLead(list, it)).join("; ");
+  return { start: hit[0].start, end: hit[hit.length - 1].end, text: said };
 }
 
 // ../verify-core/src/numbers.ts
@@ -911,6 +1077,51 @@ function rateAfter(text, end) {
 function foldSpaces(text) {
   return text.replace(/[\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/g, " ");
 }
+function isCalendarDate(year, month, day2) {
+  if (month < 1 || month > 12 || day2 < 1) return false;
+  const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+  return day2 <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+}
+var DOCUMENT_NUMBER_LABEL = /(?:\bADs?|\bAirworthiness\s+Directives?)\s+(?:No\.?\s*|Number\s+)?$/i;
+var DOCUMENT_NUMBER = "(?:[A-Z]{1,4}-)?\\d{2,4}-\\d{2,4}(?:-\\d{1,4})?(?:R\\d{1,2})?";
+function ownDocumentNumbers(source) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of (source.title ?? "").matchAll(new RegExp(`(?:\\bADs?|\\bAirworthiness\\s+Directives?)\\s+(?:No\\.?\\s*|Number\\s+)?(${DOCUMENT_NUMBER})(?![\\w-])`, "gi"))) out.add(m[1].toUpperCase());
+  const lead = new RegExp(`^\\s*(${DOCUMENT_NUMBER})\\s+[A-Z]`).exec(source.text);
+  if (lead) out.add(lead[1].toUpperCase());
+  return [...out];
+}
+function readOwnDocumentNumbers(claim, own) {
+  let out = claim;
+  for (const id of own) {
+    const esc2 = id.replace(/[-]/g, "\\s*-\\s*");
+    out = out.replace(new RegExp(`(?:\\bthe\\s+)?(?:\\bFAA\\s+)?(?:\\bADs?|\\bAirworthiness\\s+Directives?)\\s+(?:No\\.?\\s*|Number\\s+)?${esc2}(?![\\w-])`, "gi"), (m, at, whole) => /^\s*$|[.!?:;]\s+$/.test(whole.slice(0, at)) ? "This AD" : "this AD");
+  }
+  return out;
+}
+var CODE = /(?<![A-Za-z0-9-])(?=[A-Za-z0-9-]*\d)(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9][A-Za-z0-9-]{3,}[A-Za-z0-9](?![A-Za-z0-9-])/g;
+var codeKey = (c) => c.toUpperCase().replace(/-/g, "");
+function codesIn(text) {
+  return [...foldSpaces(text).matchAll(CODE)].map((m) => m[0]);
+}
+function lookalikeCodes(claim, evidence2) {
+  const have = codesIn(evidence2);
+  const haveKeys = new Set(have.map(codeKey));
+  const out = [];
+  for (const c of codesIn(claim)) {
+    const k = codeKey(c);
+    if (haveKeys.has(k)) continue;
+    const near2 = have.find((h3) => {
+      const hk = codeKey(h3);
+      if (hk.length !== k.length || hk.slice(0, 3) !== k.slice(0, 3)) return false;
+      let diff = 0;
+      for (let i = 0; i < k.length; i++) if (k[i] !== hk[i]) diff++;
+      return diff >= 1 && diff <= (k.length >= 10 ? 2 : 1);
+    });
+    if (near2) out.push({ claim: c, source: near2 });
+  }
+  return out;
+}
 function extractDates(raw) {
   const text = foldSpaces(raw);
   const out = [];
@@ -923,6 +1134,7 @@ function extractDates(raw) {
   };
   const month = (s) => MONTHS[s.toLowerCase().replace(/\.$/, "")] ?? MONTHS[s.toLowerCase().slice(0, 3)] ?? null;
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+    if (!isCalendarDate(+m[1], +m[2], +m[3]) || DOCUMENT_NUMBER_LABEL.test(text.slice(Math.max(0, m.index - 40), m.index))) continue;
     add({ raw: m[0], start: m.index, end: m.index + m[0].length, year: +m[1], month: +m[2], day: +m[3], quarter: null, precision: "day", ambiguousOrder: false });
   }
   for (const m of text.matchAll(new RegExp(`\\b(${MONTH_RE})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, "gi"))) {
@@ -962,6 +1174,20 @@ function extractDates(raw) {
   return out.sort((a, b) => a.start - b.start);
 }
 var UNIT_WORDS = "(?:business|working)(?:-|\\s+)days?|(?:business|working)(?:-|\\s+)weeks?|calendar(?:-|\\s+)days?|seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|fortnights?|months?|quarters?|years?|yrs?|decades?|kb|mb|gb|tb|kilobytes?|megabytes?|gigabytes?|terabytes?";
+var ORDINAL_SECOND_NEXT = /^\s+(?!(?:of|or|and|to|per|later|ago|before|after|delay|pause|wait|timeout|window|interval|longer|shorter|each|every|apart|old|left|elapsed|faster|slower)\b)[a-z]/i;
+var DESIGNATION_SERIES = /\b[A-Z]*\d+[A-Z]*-\s?\d+[A-Z]*(?:\s*,\s*(?:and\s+|or\s+)?-\s?\d+[A-Z]*)*\s*(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+)$/;
+function signed(text, out) {
+  return out.map((q) => {
+    if (q.start < 1 || q.dimension === "clock" || q.dimension === "currency") return q;
+    const sign2 = text[q.start - 1];
+    if (sign2 !== "-" && sign2 !== "\u2212" && sign2 !== "\u2013") return q;
+    const before = q.start >= 2 ? text[q.start - 2] : "";
+    if (before && !/[\s(\[:=,;/]/.test(before)) return q;
+    if (!/^\d/.test(q.raw)) return q;
+    if (DESIGNATION_SERIES.test(text.slice(Math.max(0, q.start - 1 - 60), q.start - 1))) return q;
+    return { ...q, raw: `${sign2}${q.raw}`, start: q.start - 1, value: -q.value, written: -q.written };
+  });
+}
 function extractQuantities(raw, dates = extractDates(raw)) {
   const text = foldSpaces(raw);
   const out = [];
@@ -1009,7 +1235,19 @@ function extractQuantities(raw, dates = extractDates(raw)) {
     if (!def || written === null) continue;
     const start = m.index;
     const end = start + m[0].length;
+    if (/^an?$/i.test(m[1]) && out.some((q) => q.end === text.slice(0, start).replace(/\s+$/, "").length)) continue;
+    if (rulesNext() && /^an?$/i.test(m[1]) && /^seconds?$/i.test(m[2]) && ORDINAL_SECOND_NEXT.test(text.slice(end))) continue;
     add({ raw: m[0], start, end, value: written * def.factor, written, dimension: def.dimension, unit: def.unit, bound: boundBefore(text, start) ?? boundAfter(text, end) ?? "exact", rate: rateAfter(text, end) });
+  }
+  if (rulesNext()) {
+    for (const m of text.matchAll(new RegExp(`\\b(${NUM})\\s?(ms|milliseconds?|s)(?![\\w'\u2019])`, "gi"))) {
+      const written = parseNumber(m[1]);
+      if (written === null) continue;
+      const start = m.index;
+      const end = start + m[0].length;
+      const factor = /^s$/i.test(m[2]) ? 1 : 1e-3;
+      add({ raw: m[0], start, end, value: written * factor, written, dimension: "duration_fixed", unit: "second", bound: boundBefore(text, start) ?? boundAfter(text, end) ?? "exact", rate: rateAfter(text, end) });
+    }
   }
   for (const m of text.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s?(a\.?m\.?|p\.?m\.?)(?=\W|$)|\b([01]?\d|2[0-3]):([0-5]\d)\b/gi)) {
     let h3 = Number(m[1] ?? m[4]);
@@ -1035,7 +1273,8 @@ function extractQuantities(raw, dates = extractDates(raw)) {
     const end = start + m[0].length;
     add({ raw: m[0], start, end, value: written, written, dimension: "plain", unit: null, bound: boundBefore(text, start) ?? boundAfter(text, end) ?? "exact", rate: rateAfter(text, end) });
   }
-  return out.sort((a, b) => a.start - b.start || (a.bound === "range_low" ? -1 : 1));
+  const sorted = out.sort((a, b) => a.start - b.start || (a.bound === "range_low" ? -1 : 1));
+  return rulesNext() ? signed(text, sorted) : sorted;
 }
 function compareQuantities(a, b) {
   if (a.dimension !== b.dimension) return "incomparable";
@@ -1066,6 +1305,87 @@ function dayNumber(d) {
 }
 
 // ../verify-core/src/text.ts
+var UK_US_WORDS = {
+  licence: "license",
+  licences: "licenses",
+  licenced: "licensed",
+  licencing: "licensing",
+  defence: "defense",
+  defences: "defenses",
+  offence: "offense",
+  offences: "offenses",
+  pretence: "pretense",
+  centre: "center",
+  centres: "centers",
+  centred: "centered",
+  metre: "meter",
+  metres: "meters",
+  litre: "liter",
+  litres: "liters",
+  theatre: "theater",
+  fibre: "fiber",
+  fibres: "fibers",
+  calibre: "caliber",
+  sabre: "saber",
+  sombre: "somber",
+  spectre: "specter",
+  lustre: "luster",
+  meagre: "meager",
+  manoeuvre: "maneuver",
+  manoeuvres: "maneuvers",
+  catalogue: "catalog",
+  catalogues: "catalogs",
+  dialogue: "dialog",
+  dialogues: "dialogs",
+  analogue: "analog",
+  analogues: "analogs",
+  programme: "program",
+  programmes: "programs",
+  grey: "gray",
+  tyre: "tire",
+  tyres: "tires",
+  aluminium: "aluminum",
+  judgement: "judgment",
+  judgements: "judgments",
+  ageing: "aging",
+  acknowledgement: "acknowledgment",
+  acknowledgements: "acknowledgments",
+  cheque: "check",
+  cheques: "checks",
+  enquiry: "inquiry",
+  enquiries: "inquiries",
+  enquire: "inquire",
+  plough: "plow",
+  sceptical: "skeptical",
+  mould: "mold",
+  moulds: "molds",
+  draught: "draft",
+  kerb: "curb",
+  jewellery: "jewelry",
+  practise: "practice",
+  practised: "practiced",
+  practises: "practices",
+  practising: "practicing",
+  skilful: "skillful",
+  wilful: "willful",
+  instalment: "installment",
+  instalments: "installments",
+  fulfil: "fulfill",
+  fulfils: "fulfills",
+  fulfilment: "fulfillment"
+};
+function usSpelling(word) {
+  const w = word.toLowerCase();
+  const listed = UK_US_WORDS[w];
+  if (listed) return listed;
+  let m = /^([a-z]{2,})our(s|ed|ing|ite|ites|able|ably|ful|less|er|ers|ist|ists|ism)?$/.exec(w);
+  if (m) return `${m[1]}or${m[2] ?? ""}`;
+  m = /^([a-z]{3,})is(e|es|ed|ing|er|ers|ation|ations|able)$/.exec(w);
+  if (m) return `${m[1]}iz${m[2]}`;
+  m = /^([a-z]{3,})ys(e|es|ed|ing|er|ers)$/.exec(w);
+  if (m) return `${m[1]}yz${m[2]}`;
+  return w;
+}
 var STOPWORDS = /* @__PURE__ */ new Set([
   "a",
   "an",
@@ -1205,7 +1525,7 @@ function words(text) {
   return (normalize(text).toLowerCase().match(/[a-z0-9]+(?:'[a-z]+)?/g) ?? []).map((w) => w.replace(/'s$/, ""));
 }
 function stem(word) {
-  let w = word.toLowerCase();
+  let w = rulesNext() ? usSpelling(word) : word.toLowerCase();
   if (w.length <= 3 || /^\d/.test(w)) return w;
   for (const [suffix, min] of [
     ["ations", 5],
@@ -1398,10 +1718,24 @@ var DEADLINE_LEAD = /^(?:no|not|in\s+no\s+event)\s+(?:later|earlier)\s+than\b/i;
 var TIME_ANCHOR = /\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|[a-z]+teenth|twentieth|thirtieth|fortieth|fiftieth|sixtieth|ninetieth)\s+(?:business\s+|calendar\s+|banking\s+)?day\b|\b(?:business|calendar|banking)\s+days?\b|\bbilling\s+cycles?\b/i;
 var PERIODIC_RE = /\b(?:(?:per|each|every|a|once a|twice a)\s+(?:month|year|billing cycle|calendar year|plan year|week|day|quarter)|annually|monthly|weekly|daily|quarterly|yearly|on weekdays|on weekends|during business hours|business hours|(?:monday|mon)\s*(?:through|to|-|–)\s*(?:friday|fri|saturday|sat))\b/gi;
 var SUBJECT_SCOPE_RE = /\b(?:(?:annual|monthly|yearly|enterprise|business|premium|pro|paid|free|basic|standard|team|family|individual|starter|growth|plus)[- ](?:plan|tier)\s+(?:customers|subscribers|members|users|accounts|account holders|holders)|(?:customers|subscribers|members|users|accounts|account holders)\s+(?:on|with|under|in)\s+(?:an?\s+|the\s+)?(?:annual|monthly|yearly|enterprise|business|premium|pro|paid|free|basic|standard|team|family|individual|starter|growth|plus)\s+(?:plans?|tiers?|subscriptions?|accounts?|memberships?)|(?:on|with|under)\s+(?:an?\s+|the\s+)?(?:annual|monthly|yearly|enterprise|business|premium|pro|paid|free|basic|standard|team|family|individual|starter|growth|plus)\s+(?:plans?|tiers?|subscriptions?|memberships?)|(?:new|existing|returning|first-time|business|enterprise|premium|eligible|verified|domestic|international|EU|US|UK|student|nonprofit|non-profit|education|government|full-time|part-time|salaried|hourly|in-network)\s+(?:customers|subscribers|members|users|accounts|account holders|employees|students|patients|travell?ers|passengers|cardholders|staff))\b/gi;
-var SCOPE_RE = /\b(?:in|within|across|outside)\s+(?:the\s+)?(?:US|U\.S\.|USA|United States|EU|European Union|EEA|UK|United Kingdom|Canada|Australia|California|New York|Texas|[A-Z][a-z]+ (?:region|state|province|country))\b|\b(?:domestic(?:ally)?|international(?:ly)?|worldwide|nationwide|globally|in-network|out-of-network|in network|out of network|on-site|remote(?:ly)?|in-store|online only|in person)\b|\b(?:most|some|certain|select|selected|many|several|few|eligible|qualifying|participating)\b|\bper\s+(?:user|seat|member|person|device|account|employee|household|order|location|transaction|vehicle|bag|passenger|traveler|dependent)\b/gi;
+var SCOPE_RE = /\b(?:in|within|across|outside)\s+(?:the\s+)?(?:US|U\.S\.|USA|United States|EU|European Union|EEA|UK|United Kingdom|Canada|Australia|California|New York|Texas|[A-Z][a-z]+ (?:region|state|province|country))\b(?!\s+(?:dollars?|cents?|currency|funds)\b)|\b(?:domestic(?:ally)?|international(?:ly)?|worldwide|nationwide|globally|in-network|out-of-network|in network|out of network|on-site|remote(?:ly)?|in-store|online only|in person)\b|\b(?:most|some|certain|select|selected|many|several|few|eligible|qualifying|participating)\b|\bper\s+(?:user|seat|member|person|device|account|employee|household|order|location|transaction|vehicle|bag|passenger|traveler|dependent)\b/gi;
 var UNIVERSAL_SCOPE = /* @__PURE__ */ new Set(["all", "every", "each", "any", "only", "always", "never", "entire", "whole"]);
 var NEGATION_RE = /\b(?:not|never|no|none|neither|nor|without|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|shouldn't|mustn't|hasn't|haven't|hadn't|couldn't|wouldn't|ineligible|unavailable|excluded|prohibited|non-refundable|nonrefundable|non-transferable)\b/gi;
-var NOT_NEGATION_RE = /\b(?:no\s+(?:later|earlier|more|fewer|less|sooner|longer)\s+than|not\s+(?:only|exceeding|to\s+exceed|more\s+than|less\s+than|later\s+than)|no\s+longer\s+than)\b/gi;
+var NOT_NEGATION_RE = /\b(?:no\s+(?:later|earlier|more|fewer|less|sooner|longer)\s+than|not\s+(?:only|exceeding|to\s+exceed|more\s+than|less\s+than|later\s+than)|no\s+longer\s+than|no(?=\s*[.,!?;:]))\b/gi;
+var ATTRIBUTIVE_NEXT = /^\s+(?!(?:to|for|in|on|at|by|with|from|and|or|but|as|of|until|after|before|within|during|per|via|when|if|unless|is|are|was|were|be|will|can|may|must|does|do|did|has|have|had|not|no|the|a|an|this|that|these|those|it|they|you|we)\b)[a-z][a-z-]+\b/;
+function polarityCount(text) {
+  return negationCount(text) + (text.match(/\?\s*(?:A\s*:\s*)?no(?=\s*[.,!;:]|\s*$)/gi) ?? []).length;
+}
+var FREQUENCY_WHOLE = new RegExp(`^(?:${PERIODIC_RE.source})$`, "i");
+var FREQUENCY_UNIT = { annually: "year", yearly: "year", monthly: "month", weekly: "week", daily: "day", quarterly: "quarter" };
+function frequencyKey(text) {
+  const t = text.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!FREQUENCY_WHOLE.test(t)) return null;
+  const word = /^(?:per|each|every|a|once a|twice a)\s+(.+)$/.exec(t);
+  if (word) return `${/^twice/.test(t) ? 2 : 1}/${word[1].replace(/^calendar |^plan /, "")}`;
+  if (FREQUENCY_UNIT[t]) return `1/${FREQUENCY_UNIT[t]}`;
+  return t;
+}
 var MODAL_RE = /\b(?:must|shall|is required to|are required to|required to|have to|has to|need to|needs to|mandatory|may|can|could|might|is allowed to|are allowed to|is permitted to|are permitted to|is eligible to|are eligible to|optional|will|is going to|are going to|should|is recommended|are recommended|recommended)\b/gi;
 function modalClass(m) {
   const s = m.toLowerCase();
@@ -1492,8 +1826,59 @@ var ENTITY_STOP = /* @__PURE__ */ new Set([
   "EUR",
   "GBP"
 ]);
+var NOT_NEGATION_NEXT_RE = /\b(?:(?:no|not)\s+(?:[a-z]+er|more|less|fewer)\s+than|at\s+no\s+(?:extra\s+|additional\s+)?(?:cost|charge)\b)|"[^"\n]{1,80}"|“[^”\n]{1,80}”/gi;
 function masked(text) {
-  return text.replace(NOT_NEGATION_RE, (m) => " ".repeat(m.length));
+  const out = text.replace(NOT_NEGATION_RE, (m) => " ".repeat(m.length)).replace(HEDGE_NOT_RE, (m) => " ".repeat(m.length));
+  return rulesNext() ? out.replace(NOT_NEGATION_NEXT_RE, (m) => " ".repeat(m.length)) : out;
+}
+function selectHedges(text, start, end) {
+  const before = text.slice(Math.max(0, start - 24), start);
+  const after = text.slice(end, end + 30);
+  if (/(?:^|[.!?:;\n(]\s*|\b(?:the|a|an|your|their|its|his|her|this|that|to|then|and|or|you|we|users?|can|must|shall|should|will|may|is|are|be|been|was|were|not)\s+)$/i.test(before) || start === 0) return false;
+  return /^\s+[a-z]+s\b/i.test(after);
+}
+function isVacuousQualifier(text) {
+  const t = text.replace(/\s*\[[^\]]*\]/g, "").trim();
+  if (/^(?:as|where|if|when)\s+(?:applicable|appropriate|needed|necessary|required|relevant|possible|available)$|^if\s+any$/i.test(t)) return true;
+  return /^(?:in|using|as)\s+(?:the\s+|an?\s+)?[\w .\-/]{1,40}?\b(?:format|formats|version|encoding|layout|schema|file)(?:\s+v?\d+(?:\.\d+)*)?$/i.test(t.replace(/\s+for\s+(?:every|each|all|any)\s+.+$/i, ""));
+}
+function isUniversalPhrase(text) {
+  const parts = text.split(/\s*(?:,|;|\band\b|\bor\b)\s*/i).filter((p) => p.trim());
+  if (parts.some((p) => frequencyKey(p.trim()) !== null || frequencyKey(p.trim().replace(/^(?:in|on|at|for|from|to|across|by|with|of|via)\s+/i, "")) !== null)) return false;
+  return parts.length > 0 && parts.every((p) => /^(?:(?:in|on|at|for|from|to|across|by|with|of|via)\s+)?(?:any|all|every|each)\b/i.test(p.trim()));
+}
+var HEDGE_VERBS = "(?:addressed|corrected|detected|prevented|remedied|fixed|repaired|resolved|mitigated|treated|managed|caught|found|identified|inspected)";
+var COUNTERFACTUAL_HEDGE = new RegExp(`^if\\s+(?:not\\s+|left\\s+un)${HEDGE_VERBS}(?:\\s+(?:and|or)\\s+(?:un)?${HEDGE_VERBS})?$`, "i");
+var HEDGE_NOT_RE = new RegExp(`\\bif\\s+not\\s+${HEDGE_VERBS}(?:\\s+(?:and|or)\\s+(?:un)?${HEDGE_VERBS})?\\b`, "gi");
+function isCounterfactualHedge(text) {
+  return COUNTERFACTUAL_HEDGE.test(text.trim().replace(/[\s,.;:]+$/, ""));
+}
+var POSSIBILITY = /\b(?:could|may|might|can|possibly|potentially)\b/i;
+function idleHedge(hedge, claimText, context) {
+  if (!isCounterfactualHedge(hedge)) return false;
+  if (POSSIBILITY.test(claimText)) return true;
+  const at = context.indexOf(hedge);
+  if (at < 0) return false;
+  const rest = context.slice(at + hedge.length).split(/(?<=[.!?])\s+/)[0] ?? "";
+  const governed = contentStems(rest);
+  return governed.length > 0 && coverage(governed, claimText) < 0.5;
+}
+var POINTER = /^(?:except|unless\s+otherwise)\s+(?:as\s+)?(?:otherwise\s+)?(?:specified|provided|stated|described|noted|set\s+forth|required)\s+(?:in|by|under)\s+paragraphs?\s+((?:\([a-z]{1,4}\)(?:\(\d{1,3}\))*(?:\s*(?:,|and|or|through|to)\s*)*)+)/i;
+function pointerLabels(sourceText, at) {
+  const m = POINTER.exec(sourceText.slice(at, at + 240));
+  if (!m) return null;
+  const labels = [...m[1].matchAll(/\(([a-z])\)/g)].map((x) => x[1]);
+  return labels.length ? [...new Set(labels)] : null;
+}
+function paragraphRange(text, label) {
+  if (!/^[a-y]$/.test(label)) return null;
+  const open = new RegExp(`(?:^|\\n)[ \\t]*\\(${label}\\)\\s`).exec(text);
+  if (!open) return null;
+  const start = open.index + (open[0].startsWith("\n") ? 1 : 0);
+  const next = new RegExp(`\\n[ \\t]*\\(${String.fromCharCode(label.charCodeAt(0) + 1)}\\)\\s`, "g");
+  next.lastIndex = start + 1;
+  const close = next.exec(text);
+  return [start, close ? close.index : text.length];
 }
 function negationCount(text) {
   return (masked(text).match(NEGATION_RE) ?? []).length;
@@ -1508,11 +1893,12 @@ function extractQualifiers(text) {
     out.push({ type: "quantity", text: q.raw, start: q.start, end: q.end, material: true, quantity: q });
   }
   const covered = [];
-  const overlaps2 = (s, e) => covered.some(([a, b]) => s < b && e > a);
+  const overlaps3 = (s, e) => covered.some(([a, b]) => s < b && e > a);
   const valueRanges = [...dates.map((d) => [d.start, d.end]), ...quantities.map((x) => [x.start, x.end])];
   for (const m of text.matchAll(CONDITION_RE)) {
     const start = m.index ?? 0;
-    if (overlaps2(start, start + 1)) continue;
+    if (overlaps3(start, start + 1)) continue;
+    if (REQUIRED_REFERENCE.test(text.slice(start, start + 60)) || /\(\s*$/.test(text.slice(Math.max(0, start - 2), start)) && /^required\b/i.test(m[0])) continue;
     const { end, text: phrase } = phraseFrom(text, start, 110, valueRanges);
     if (words(phrase).length < 2) continue;
     const hasTime = dates.some((d) => d.start >= start && d.end <= end) || quantities.some((q) => q.start >= start && q.end <= end && /duration|business/.test(q.dimension));
@@ -1523,21 +1909,21 @@ function extractQualifiers(text) {
     const phrase = (m[1] ?? "").replace(/[.\s]+$/, "");
     const start = (m.index ?? 0) + m[0].indexOf(m[1]);
     const end = start + phrase.length;
-    if (overlaps2(start, end) || words(phrase).length < 2) continue;
+    if (overlaps3(start, end) || words(phrase).length < 2) continue;
     out.push({ type: "condition", text: phrase, start, end, material: true });
     covered.push([start, end]);
   }
   for (const m of text.matchAll(/(?:^|[.!?]\s+|\n)((?:With|Under|Using|On|For|In|During|After|Before|Within|Once|Until|From|Between|As of|Starting|Beginning|Effective|Except|Unless|If|When|Provided)\s+[^,.;:\n]{2,90}),/g)) {
     const start = (m.index ?? 0) + m[0].indexOf(m[1]);
     const end = start + m[1].length;
-    if (overlaps2(start, end)) continue;
+    if (overlaps3(start, end)) continue;
     const hasTime = dates.some((d) => d.start >= start && d.end <= end) || quantities.some((q) => q.start >= start && q.end <= end && /duration|business/.test(q.dimension));
     out.push({ type: hasTime ? "time_range" : "condition", text: m[1], start, end, material: true });
     covered.push([start, end]);
   }
   for (const m of text.matchAll(TIME_RE)) {
     const start = m.index ?? 0;
-    if (overlaps2(start, start + 1)) continue;
+    if (overlaps3(start, start + 1)) continue;
     const { end, text: phrase } = phraseFrom(text, start, 80, valueRanges);
     const inside = dates.some((d) => d.start >= start && d.end <= end) || quantities.some((q) => q.start >= start && q.end <= end && q.dimension !== "plain") || DEADLINE_LEAD.test(phrase) || TIME_ANCHOR.test(phrase);
     if (!inside) continue;
@@ -1546,25 +1932,27 @@ function extractQualifiers(text) {
   }
   for (const m of text.matchAll(PERIODIC_RE)) {
     const start = m.index ?? 0;
-    if (overlaps2(start, start + m[0].length)) continue;
+    if (overlaps3(start, start + m[0].length)) continue;
     out.push({ type: "time_range", text: m[0], start, end: start + m[0].length, material: true });
     covered.push([start, start + m[0].length]);
   }
   for (const m of text.matchAll(SUBJECT_SCOPE_RE)) {
     const start = m.index ?? 0;
-    if (overlaps2(start, start + m[0].length)) continue;
+    if (overlaps3(start, start + m[0].length)) continue;
     out.push({ type: "scope", text: m[0], start, end: start + m[0].length, material: true });
     covered.push([start, start + m[0].length]);
   }
   for (const m of text.matchAll(SCOPE_RE)) {
     const start = m.index ?? 0;
-    if (overlaps2(start, start + m[0].length)) continue;
+    if (overlaps3(start, start + m[0].length)) continue;
+    if (insideName(text, start, start + m[0].length)) continue;
+    if (rulesNext() && /^select(?:ed)?$/i.test(m[0]) && !selectHedges(text, start, start + m[0].length)) continue;
     out.push({ type: "scope", text: m[0], start, end: start + m[0].length, material: true });
   }
   for (const w of words(text)) {
     if (UNIVERSAL_SCOPE.has(w)) {
       const idx = text.toLowerCase().search(new RegExp(`\\b${w}\\b`));
-      if (idx >= 0 && !overlaps2(idx, idx + w.length) && !out.some((q) => q.type === "scope" && q.start === idx)) {
+      if (idx >= 0 && !overlaps3(idx, idx + w.length) && !out.some((q) => q.type === "scope" && q.start === idx)) {
         out.push({ type: "scope", text: text.slice(idx, idx + w.length), start: idx, end: idx + w.length, material: false });
       }
     }
@@ -1591,7 +1979,42 @@ function extractQualifiers(text) {
     const cStart = start + raw.indexOf(cleaned);
     out.push({ type: "entity", text: cleaned, start: cStart, end: cStart + cleaned.length, material: true });
   }
-  return out.sort((a, b) => a.start - b.start);
+  const superseded = supersededQuotes(text);
+  const kept = superseded.length ? out.map((q) => superseded.some(([a, b]) => q.start >= a && q.end <= b) ? { ...q, material: false } : q) : out;
+  return kept.sort((a, b) => a.start - b.start);
+}
+var REQUIRED_REFERENCE = /^required\s+(?:by\s+(?:this\s+(?:AD|airworthiness\s+directive)\b|paragraphs?\s+\()|actions?\b|for\s+compliance\b)/i;
+var NAME_WORD = /^[A-Z][A-Za-z&.'-]*$/;
+function insideName(text, start, end) {
+  const spanWords = text.slice(start, end).split(/\s+/).filter(Boolean);
+  const first = spanWords[0] ?? "";
+  const last = spanWords[spanWords.length - 1] ?? "";
+  if (/^[A-Z]/.test(last)) {
+    const next = /^\s+([^\s,;:.()]+)/.exec(text.slice(end))?.[1] ?? "";
+    if (NAME_WORD.test(next) && !NOT_NAME_WORDS.has(next)) return true;
+  }
+  if (/^[A-Z]/.test(first)) {
+    const before = text.slice(Math.max(0, start - 60), start);
+    const pm = /([^\s,;:()]+)\s+$/.exec(before);
+    if (pm && NAME_WORD.test(pm[1]) && !NOT_NAME_WORDS.has(pm[1])) {
+      const opensSentence = /(?:^|[.!?:;\n(])\s*$/.test(before.slice(0, pm.index));
+      if (!opensSentence || /^[A-Z]{2,}$/.test(pm[1])) return true;
+    }
+  }
+  return false;
+}
+var NOT_NAME_WORDS = /* @__PURE__ */ new Set(["The", "A", "An", "And", "Or", "For", "This", "That", "These", "Those", "If", "When", "Unless", "Except", "In", "On", "Our", "All", "Free", "Each", "Every"]);
+var QUOTED = /``([^`]*?)''|"([^"\n]*)"|“([^”\n]*)”|‘([^’\n]*)’/g;
+function supersededQuotes(text) {
+  const out = [];
+  for (const m of text.matchAll(QUOTED)) {
+    const start = m.index ?? 0;
+    const end = start + m[0].length;
+    const after = text.slice(end, end + 140);
+    const before = text.slice(Math.max(0, start - 20), start);
+    if (/^[^.;]{0,80}?\b(?:replac(?:e|es|ed|ing)\s+(?:that|the|this|such)\s+(?:text|wording|language|phrase|reference)|(?:is|are|be|being)\s+replaced\b|instead\s+of\b)/i.test(after) || /\bstriking\s*$/i.test(before)) out.push([start, end]);
+  }
+  return out;
 }
 var TRIGGER_WORDS = new Set(
   [...CONDITION_TRIGGERS, ...TIME_TRIGGERS, "with", "who", "for", "valid", "active", "paid"].flatMap((t) => t.split(" ")).concat(["only", "available", "eligible", "apply", "applies"])
@@ -1606,11 +2029,25 @@ function phraseStems(text) {
 function row(type, claim, source, status, note, material = true, proposedBy = "code") {
   return { type, claim_text: claim, source_text: source, status, material, note, proposed_by: proposedBy };
 }
+function lineAround(text, at) {
+  const a = text.lastIndexOf("\n", at - 1) + 1;
+  const b = text.indexOf("\n", at);
+  return text.slice(a, b < 0 ? text.length : b);
+}
 function valuesIn(text) {
   const dates = extractDates(text);
   return { dates, quantities: extractQuantities(text, dates) };
 }
-function compareQualifiers(claimText, context, proposed = []) {
+var RESTRICTION_LEAD = /^(?:within|in|for|to|on|under|during|outside|across|only|except|excluding|unless|if|when|with|without|after|before|at|from|until|by|per|provided|subject)\b/i;
+var CLAUSE_VERB = /\b(?:is|are|was|were|be|been|has|have|had|can|cannot|could|will|would|may|might|must|do|does|did|runs?|applies|apply|includes?|costs?|takes?|gets?|goes|means|allows?|requires?)\b/i;
+function isRestrictionPhrase(text) {
+  const t = text.trim();
+  const n = words(t).length;
+  if (!n) return false;
+  if (!CLAUSE_VERB.test(t) && (n <= 4 || n <= 12 && RESTRICTION_LEAD.test(t))) return true;
+  return extractQualifiers(t).some((q) => q.material && ["condition", "time_range", "scope"].includes(q.type) && q.end - q.start >= 0.5 * t.length);
+}
+function compareQualifiers(claimText, context, proposed = [], proposalScope = context) {
   const claimQ = extractQualifiers(claimText);
   const srcQ = extractQualifiers(context);
   const claimVals = valuesIn(claimText);
@@ -1622,7 +2059,11 @@ function compareQualifiers(claimText, context, proposed = []) {
   for (const cq of claimVals.quantities) {
     if (cq.bound === "range_high") continue;
     const same = srcVals.quantities.filter((sq) => compareQuantities(cq, sq) !== "incomparable" || cq.dimension === sq.dimension && cq.unit === sq.unit);
-    const equal = same.find((sq) => compareQuantities(cq, sq) === "equal");
+    let equal = same.find((sq) => compareQuantities(cq, sq) === "equal");
+    if (!equal && rulesNext() && cq.dimension === "count" && cq.unit) {
+      const nouns = new Set(contentStems(`${cq.unit} ${cq.unit}s`));
+      equal = srcVals.quantities.find((sq) => sq.dimension === "plain" && Math.abs(sq.value - cq.value) < 1e-9 && contentStems(lineAround(context, sq.start)).some((w) => nouns.has(w)));
+    }
     if (equal) {
       matchedValues++;
       const boundNote = boundDrift(cq, equal);
@@ -1671,15 +2112,30 @@ function compareQualifiers(claimText, context, proposed = []) {
       rows.push(row("date", cd.raw, best.d.raw, "ambiguous", "claim is more specific than source"));
     }
   }
-  const sourcePhrases = srcQ.filter((q) => (q.type === "condition" || q.type === "time_range" || q.type === "scope") && q.material).filter((q) => !(q.type === "scope" && /^per\s/i.test(q.text))).map((q) => ({ type: q.type, text: q.text, by: "code" }));
+  const rateOfValue = (q) => FREQUENCY_WHOLE.test(q.text) && srcVals.quantities.some((v) => v.end === context.slice(0, q.start).replace(/\s+$/, "").length);
+  const attributive = (q) => /^(?:annually|yearly|monthly|weekly|daily|quarterly)$/i.test(q.text) && ATTRIBUTIVE_NEXT.test(context.slice(q.end));
+  const sourcePhrases = srcQ.filter((q) => (q.type === "condition" || q.type === "time_range" || q.type === "scope") && q.material).filter((q) => !(q.type === "scope" && /^per\s/i.test(q.text)) && !rateOfValue(q) && !attributive(q)).filter((q) => !(rulesNext() && (isUniversalPhrase(q.text) || isVacuousQualifier(q.text)))).filter((q) => !idleHedge(q.text, claimText, context)).map((q) => ({ type: q.type, text: q.text, by: "code" }));
+  const claimFrequencies = new Set(claimQ.map((q) => frequencyKey(q.text)).filter((k) => k !== null));
   for (const p of proposed) {
     if (!["condition", "time_range", "scope", "date"].includes(p.type)) continue;
-    if (!p.text || !context.includes(p.text)) continue;
+    if (!p.text || !proposalScope.includes(p.text)) continue;
+    if (!isRestrictionPhrase(p.text)) continue;
+    if (rulesNext() && (isUniversalPhrase(p.text) || isVacuousQualifier(p.text))) continue;
+    if (idleHedge(p.text, claimText, proposalScope)) continue;
+    if (rulesNext() && /^select(?:ed)?$/i.test(p.text.trim()) && !(proposalScope.includes(p.text) && selectHedges(proposalScope, proposalScope.indexOf(p.text), proposalScope.indexOf(p.text) + p.text.length))) continue;
     if (sourcePhrases.some((s) => s.text.includes(p.text) || p.text.includes(s.text))) continue;
     sourcePhrases.push({ type: p.type, text: p.text, by: "model" });
   }
   for (const sp of sourcePhrases) {
     const stems = phraseStems(sp.text);
+    const freq = frequencyKey(sp.text);
+    if (freq !== null) {
+      if (claimFrequencies.has(freq)) rows.push(row(sp.type, sp.text, sp.text, "preserved", "same frequency, restated in claim", true, sp.by));
+      else if (claimFrequencies.size) rows.push(row(sp.type, [...claimFrequencies].join(", "), sp.text, "contradicted", "different frequency", true, sp.by));
+      else if (stems.length && stems.every((s) => claimStems.has(s))) rows.push(row(sp.type, sp.text, sp.text, "preserved", "restated in claim", true, sp.by));
+      else rows.push(row(sp.type, null, sp.text, "dropped", "frequency in source, absent from claim", true, sp.by));
+      continue;
+    }
     const vals = valuesIn(sp.text);
     let valueState = "none";
     for (const q of vals.quantities) {
@@ -1700,6 +2156,7 @@ function compareQualifiers(claimText, context, proposed = []) {
       rows.push(row(sp.type, null, sp.text, "contradicted", "value inside the source qualifier differs", true, sp.by));
     } else if (cov >= 0.7 && valueState !== "missing") {
       rows.push(row(sp.type, sp.text, sp.text, "preserved", "restated in claim", true, sp.by));
+    } else if (sp.type === "scope" && /^(?:most|some|certain|select|selected|many|several|few)$/.test(scopeWord) && words(claimText).includes(scopeWord)) {
     } else if (sp.type === "scope" && /^(?:most|some|certain|select|selected|many|several|few)$/.test(scopeWord) && claimStems.size > 0) {
       rows.push(row("scope", null, sp.text, "dropped", "source limits the scope; claim does not", true, sp.by));
     } else if ((cov >= 0.34 || valueState === "match") && valueState !== "missing") {
@@ -1723,14 +2180,16 @@ function compareQualifiers(claimText, context, proposed = []) {
     const cov = stems.length ? stems.filter((s) => srcStems.has(s)).length / stems.length : 1;
     if (cov < 0.7) rows.push(row(q.type, q.text, null, "ambiguous", "claim adds a qualifier the source context does not state"));
   }
-  const cNeg = negationCount(claimText) % 2 === 1;
-  const sNeg = negationCount(context) % 2 === 1;
+  const cNeg = polarityCount(claimText) % 2 === 1;
+  const sNeg = polarityCount(context) % 2 === 1;
   if (cNeg !== sNeg) {
     rows.push(row("negation", cNeg ? "negated" : "affirmative", sNeg ? "negated" : "affirmative", "ambiguous", "polarity differs from source context"));
   }
   const cMod = claimQ.filter((q) => q.type === "modality").map((q) => q.modality);
   const sMod = srcQ.filter((q) => q.type === "modality").map((q) => q.modality);
+  const prohibition = rulesNext() && cNeg && sNeg;
   for (const m of new Set(cMod)) {
+    if (prohibition && m !== "recommendation" && sMod.some((x) => x !== "recommendation")) continue;
     if (sMod.length && !sMod.includes(m)) {
       rows.push(row("modality", m ?? null, sMod.join("/"), "ambiguous", "different modality"));
     }
@@ -2032,7 +2491,7 @@ function tokenise(text) {
       negations.push(start);
       continue;
     }
-    if (NEGATION_WORDS.has(w)) {
+    if (NEGATION_WORDS.has(w) && !(w === "no" && /^\s*[.,!?;:]/.test(text.slice(end)))) {
       negations.push(start);
       if (CONTRACTION_BASE[w]) {
         w = CONTRACTION_BASE[w];
@@ -2047,8 +2506,8 @@ function tokenise(text) {
     tokens.push({ kind: "word", key: w, start, end });
   }
   while (vi < values.length) tokens.push(values[vi++]);
-  const filtered = tokens.filter((t, i) => !(t.kind === "word" && DO_SUPPORT.has(t.key) && tokens[i + 1]?.kind === "word"));
-  return { tokens: filtered.map((t) => t.kind === "word" ? { ...t, key: lightStem(t.key) } : t), negations };
+  const filtered2 = tokens.filter((t, i) => !(t.kind === "word" && DO_SUPPORT.has(t.key) && tokens[i + 1]?.kind === "word"));
+  return { tokens: filtered2.map((t) => t.kind === "word" ? { ...t, key: lightStem(t.key) } : t), negations };
 }
 function lightStem(w) {
   if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
@@ -2109,6 +2568,86 @@ function templateMatches(claim, sources, minTokens = 5) {
   return out;
 }
 
+// ../verify-core/src/locators.ts
+var REQUIREMENT_ID_SOURCE = String.raw`\b(?:REQ-[A-Z]{2,6}-\d{1,4}|(?:FR|NFR|ENG|DP|SR|UR|SYS|BR|TR|IR|DR|QR|PR|SEC|PERF|UC|AC|CR|OR|REQ)-\d{1,4}(?:\.\d{1,3})?)\b`;
+function requirementIds(text) {
+  const out = [];
+  for (const m of text.matchAll(new RegExp(REQUIREMENT_ID_SOURCE, "g"))) if (!out.includes(m[0])) out.push(m[0]);
+  return out;
+}
+function citedLocators(sentence2) {
+  const sections = /* @__PURE__ */ new Set();
+  for (const m of sentence2.matchAll(/\b(?:section|sec\.|§|clause|paragraph)\s*(\d+(?:\.\d+)*)/gi)) sections.add(m[1]);
+  for (const m of sentence2.matchAll(/\bappendix\s+([A-Z])\b/gi)) sections.add(m[1].toUpperCase());
+  return { sections: [...sections], reqs: requirementIds(sentence2) };
+}
+var LINE_LEAD = /^[ \t]*(?:[-*•+][ \t]+|\d{1,3}[.)][ \t]+|[a-z][.)][ \t]+|\|[ \t]*|#{1,6}[ \t]+)?(?:\*\*|__|\[)?[ \t]*$/;
+var SENTENCE_END_BEFORE = /[.!?;]["'”’)\]]?[ \t]+$/;
+var STATEMENT_AFTER = /^(?:\*\*|__|\])?[ \t]*(?:[:.–—-]|\([^)\n]{0,60}\)|[ \t]+(?:The|A|An|Each|Every|All|When|If|On|After|Before|No|Only|Users?|System)\b[^\n]{0,240}?\b(?:shall|must|should|will|may)\b)/;
+function requirementLabels(text) {
+  const out = [];
+  for (const m of text.matchAll(new RegExp(REQUIREMENT_ID_SOURCE, "g"))) {
+    const index = m.index ?? 0;
+    const lineStart = text.lastIndexOf("\n", index - 1) + 1;
+    const lead = text.slice(lineStart, index);
+    const after = text.slice(index + m[0].length, index + m[0].length + 300);
+    if (LINE_LEAD.test(lead)) out.push({ id: m[0], index, unitStart: lineStart });
+    else if (SENTENCE_END_BEFORE.test(lead) && STATEMENT_AFTER.test(after)) out.push({ id: m[0], index, unitStart: index });
+  }
+  return out;
+}
+var CONTINUATION = /^(?:[ \t]+\S|[a-z]|[-*•+][ \t]|\d{1,3}[.)][ \t]|(?:Rationale|Notes?|Acceptance|Fit criteri|Priority|Source|Verification|Verify|Test|Examples?|Exceptions?|Dependenc|Constraints?|Inputs?|Outputs?|Pre-?conditions?|Post-?conditions?|Comments?|Error)\b)/;
+function requirementUnits(text) {
+  const labels = requirementLabels(text);
+  if (!labels.length) return [{ req: null, start: 0, end: text.length }];
+  const units = [];
+  if (labels[0].unitStart > 0) units.push({ req: null, start: 0, end: labels[0].unitStart });
+  for (let i = 0; i < labels.length; i++) {
+    const start = labels[i].unitStart;
+    const end = i + 1 < labels.length ? labels[i + 1].unitStart : text.length;
+    if (end <= start) continue;
+    let cut = end;
+    const body = text.slice(start, end);
+    for (const br of body.matchAll(/\n[ \t]*\n+/g)) {
+      const pStart = (br.index ?? 0) + br[0].length;
+      if (pStart >= body.length) break;
+      if (!CONTINUATION.test(body.slice(pStart))) {
+        cut = start + pStart;
+        break;
+      }
+    }
+    units.push({ req: labels[i].id, start, end: cut });
+    if (cut < end) units.push({ req: null, start: cut, end });
+  }
+  return units.filter((u) => text.slice(u.start, u.end).trim());
+}
+function requirementAt(text, offset) {
+  const units = requirementUnits(text);
+  if (units.some((u) => u.req)) {
+    const u = units.find((x) => offset >= x.start && offset < x.end) ?? (offset >= text.length ? units[units.length - 1] : null);
+    return u?.req ?? null;
+  }
+  const paraStart = Math.max(0, text.lastIndexOf("\n\n", Math.max(0, offset - 1)));
+  const lineEnd = (() => {
+    const i = text.indexOf("\n", offset);
+    return i < 0 ? text.length : i;
+  })();
+  const window = text.slice(paraStart, lineEnd);
+  let best = null;
+  let first = null;
+  for (const m of window.matchAll(new RegExp(REQUIREMENT_ID_SOURCE, "g"))) {
+    first ??= m[0];
+    if (paraStart + (m.index ?? 0) <= offset) best = m[0];
+  }
+  return best ?? first;
+}
+function sourceLocator(source) {
+  const sec = /^(\d+(?:\.\d+)*|[A-Z])(?=$|[:\s(])/.exec(source.id)?.[1] ?? null;
+  const fromId = /:(.+)$/.exec(source.id)?.[1] ?? null;
+  const req = (fromId && requirementIds(fromId)[0]) ?? null;
+  return { section: sec, req };
+}
+
 // ../verify-core/src/retrieve.ts
 function valueTokens(text) {
   const out = /* @__PURE__ */ new Set();
@@ -2116,12 +2655,17 @@ function valueTokens(text) {
   for (const d of extractDates(text)) out.add(`d:${d.year}:${d.month}:${d.day}`);
   return out;
 }
-function scoreSentences(claim, sources) {
+var ANCHOR_REQ_BOOST = 2;
+var ANCHOR_SECTION_BOOST = 1;
+function scoreSentences(claim, sources, hints = {}) {
   const stems = contentStems(claim);
   const stemSet = new Set(stems);
   const vals = valueTokens(claim);
+  const queryStems = hints.query ? new Set(contentStems(hints.query).filter((q) => !stemSet.has(q))) : null;
+  const anchors = hints.anchors && (hints.anchors.reqs.length || hints.anchors.sections.length) ? hints.anchors : null;
   const out = [];
   for (const s of sources) {
+    const loc = anchors ? sourceLocator(s) : null;
     for (const range of splitSentences(s.text)) {
       const sStems = new Set(contentStems(range.text));
       let score = 0;
@@ -2129,7 +2673,19 @@ function scoreSentences(claim, sources) {
       if (vals.size) {
         for (const v of valueTokens(range.text)) if (vals.has(v)) score += 2;
       }
-      if (score > 0) out.push({ source_id: s.id, range, score: score / Math.sqrt(Math.max(4, sStems.size)) });
+      let fromQuery = 0;
+      if (queryStems) {
+        for (const st of queryStems) if (sStems.has(st)) fromQuery += 0.5;
+      }
+      if (score <= 0 && fromQuery < 1) continue;
+      score += fromQuery;
+      let norm2 = score / Math.sqrt(Math.max(4, sStems.size));
+      if (anchors && loc) {
+        const req = loc.req ?? requirementAt(s.text, range.start);
+        if (req && anchors.reqs.includes(req)) norm2 += ANCHOR_REQ_BOOST;
+        else if (loc.section && anchors.sections.some((a) => loc.section === a || loc.section.startsWith(`${a}.`))) norm2 += ANCHOR_SECTION_BOOST;
+      }
+      out.push({ source_id: s.id, range, score: norm2 });
     }
   }
   return out.sort((a, b) => b.score - a.score);
@@ -2138,7 +2694,7 @@ function selectExcerpts(claim, sources, opts = {}) {
   const maxChars = opts.maxChars ?? 6e3;
   const top = opts.topSentences ?? 6;
   const neighbours = opts.neighbours ?? 1;
-  const scored = scoreSentences(claim, sources).slice(0, top);
+  const scored = scoreSentences(claim, sources, { query: opts.query, anchors: opts.anchors }).slice(0, top);
   const bySource = /* @__PURE__ */ new Map();
   const sentencesBySource = /* @__PURE__ */ new Map();
   for (const s of sources) sentencesBySource.set(s.id, splitSentences(s.text));
@@ -2172,13 +2728,54 @@ function selectExcerpts(claim, sources, opts = {}) {
   return out;
 }
 
+// ../verify-core/src/candidates.ts
+var CANDIDATE_MIN_COVERAGE_WITH_VALUES = 0.7;
+var CANDIDATE_MIN_COVERAGE = 0.85;
+function stripMarkers(claim) {
+  return claim.replace(/\s*\[[^\]]*\]/g, "").trim();
+}
+function valuesPresent(claim, sentence2) {
+  const cDates = extractDates(claim);
+  const cQty = extractQuantities(claim, cDates).filter((q) => q.bound !== "range_high");
+  const sDates = extractDates(sentence2);
+  const sQty = extractQuantities(sentence2, sDates);
+  for (const q of cQty) if (!sQty.some((s) => compareQuantities(q, s) === "equal")) return { all: false, count: cQty.length + cDates.length };
+  for (const d of cDates) if (!sDates.some((s) => {
+    const c = compareDates(d, s);
+    return c === "equal" || c === "claim_less_precise";
+  })) return { all: false, count: cQty.length + cDates.length };
+  return { all: true, count: cQty.length + cDates.length };
+}
+function closeCandidates(claimRaw, sources, limit = 2) {
+  const claim = stripMarkers(claimRaw);
+  const stems = contentStems(claim);
+  if (stems.length < 2) return [];
+  const out = [];
+  for (const s of sources) {
+    for (const r of splitSentences(s.text)) {
+      if (r.text.split(/\s+/).length < 4) continue;
+      const cov = coverage(stems, r.text);
+      if (cov < CANDIDATE_MIN_COVERAGE_WITH_VALUES) continue;
+      const v = valuesPresent(claim, r.text);
+      if (!v.all) continue;
+      if (v.count === 0 && cov < CANDIDATE_MIN_COVERAGE) continue;
+      out.push({ source: s, start: r.start, end: r.end, text: r.text, coverage: cov });
+    }
+  }
+  return out.sort((a, b) => b.coverage - a.coverage || a.text.length - b.text.length).slice(0, limit);
+}
+
 // ../verify-core/src/claims.ts
 var NON_CHECKABLE = /^(?:hope (?:this|that) helps|let me know|feel free|i hope|thanks?(?: you)?|great question|happy to help|good luck|sure[,!.]?$|certainly[,!.]?$|of course[,!.]?$|here(?:'s| is) (?:what|a summary|an overview|the answer)|in summary[,:]?$|to summari[sz]e[,:]?$|please (?:note|contact|reach out|let)|if you have (?:any )?(?:other |more |further )?questions)/i;
 var EXTERNAL_COMPARATIVE = /\b(?:than (?:most|many|other|others|competitors?|any other|the industry|average|similar|comparable|rival)|industry[- ](?:standard|average|leading|best)|market[- ]leading|best[- ]in[- ]class|(?:the )?(?:best|leading|top|fastest|cheapest|most popular|most reliable|most generous|most affordable)\b(?! plan| tier| option available| available)|compared (?:to|with) (?:competitors?|others?|other providers)|outperforms?|unmatched|unrivall?ed)\b/i;
+var EXTERNAL_COMPARATIVE_NEXT = /\bthan\s+(?:[\w'-]+\s+){1,4}?(?:most|many|other|others|competitors?|any other|the industry|average|similar|comparable|rivals?)\b/i;
 var OUT_OF_SCOPE = /\b(?:will (?:always|never|continue to|remain)|forever|guarantee[sd]?\b(?! period)|is (?:the )?(?:best|right|ideal|perfect) (?:choice|option|fit)|great (?:for|value|choice)|worth (?:it|the)|easy to use|user-friendly|(?:you|customers) (?:will|would) (?:love|enjoy|prefer)|recommended for everyone|should (?:definitely|always))\b/i;
 var SUBJECTS = /^(?:the|a|an|this|that|these|those|it|they|you|your|we|our|each|every|all|customers?|users?|members?|employees?|subscribers?|refunds?|orders?|returns?|plans?|accounts?|requests?|[A-Z][a-z]+)\b/;
 var VERBISH = /\b(?:is|are|was|were|has|have|had|can|cannot|can't|may|must|will|won't|does|do|did|doesn't|don't|costs?|includes?|offers?|requires?|allows?|provides?|supports?|takes?|gets?|charges?|applies|apply|expires?|renews?|covers?|excludes?|receives?|qualif(?:y|ies)|accepts?|ships?|processes|processed|refunds?|lasts?|starts?|ends?|begins?|needs?|owe|owes|pays?|earns?|limits?|resets?)\b/i;
+var ADVISORY_LABEL = /^\s*(?:\*\*)?(?:(?:our\s+)?recommendations?|suggestions?|tips?|advice|disclaimers?)(?:\*\*)?\s*[:\u2013\u2014]\s*|^\s*(?:we|i)\s+(?:would\s+)?(?:recommend|suggest|advise)\b|\bnot\s+(?:legal|financial|tax|medical|professional|investment)\s+advice\b|\bfor\s+(?:general\s+)?informational\s+purposes\s+only\b/i;
+var isAdvisory = (text) => ADVISORY_LABEL.test(text);
 function classifyClaim(text) {
+  if (isAdvisory(text)) return "opinion";
   if (EXTERNAL_COMPARATIVE.test(text)) return "comparative";
   if (OUT_OF_SCOPE.test(text)) return "opinion";
   if (/^(?:to |go to|click|tap|open|select|navigate|visit|contact|call|email|enter|choose|sign in|log in)\b/i.test(text.trim())) return "procedural";
@@ -2194,10 +2791,23 @@ function hasCheckableContent(text) {
   return contentStems(text).length >= 3;
 }
 function splitCompound(text) {
+  return splitCompoundParts(text).map((p) => p.text);
+}
+function splitCompoundParts(text) {
   const t = text.trim().replace(/[.!]+$/, "");
+  const segments = semicolonSegments({ start: 0, end: t.length, text: t });
+  const lists = segments.map((g) => instructionList(g));
+  if (!lists.some((l) => l && l.items.every((it) => words(it.text).length >= 2))) return splitCompoundPlain(t).map((p) => ({ text: p, quote: null }));
+  return segments.flatMap((g, i) => {
+    const list = lists[i];
+    if (list && list.items.every((it) => words(it.text).length >= 2)) return list.items.map((it) => ({ text: finishSentence(capitalize(withLead(list, it))), quote: it.text }));
+    return splitCompoundPlain(g.text).map((p) => ({ text: capitalize(p), quote: segments.length > 1 ? g.text : null }));
+  });
+}
+function splitCompoundPlain(t) {
   const parts = t.split(/;\s+|,\s+(?:and|but|while|whereas)\s+|\s+(?:and also|as well as that)\s+/i);
   if (parts.length > 1 && parts.every((p) => words(p).length >= 3 && VERBISH.test(p))) {
-    return parts.map((p, i) => finishSentence(i === 0 ? p : capitalise(p)));
+    return parts.map((p, i) => finishSentence(i === 0 ? p : capitalize(p)));
   }
   const m = t.match(/^(.+?)\s+((?:is|are|costs?|includes?|offers?|requires?|allows?|provides?|supports?|takes?|charges?|covers?|has|have)\b.+?)\s+and\s+((?:is|are|costs?|includes?|offers?|requires?|allows?|provides?|supports?|takes?|charges?|covers?|has|have)\b.+)$/i);
   if (m && words(m[1]).length <= 6 && SUBJECTS.test(m[1])) {
@@ -2205,7 +2815,7 @@ function splitCompound(text) {
   }
   return [finishSentence(t)];
 }
-function capitalise(s) {
+function capitalize(s) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 function finishSentence(s) {
@@ -2251,9 +2861,10 @@ function stage2(answer, candidates, origin = "model", maxClaims = 60) {
       rejected.push({ text: raw, reason: words(raw).length < 3 ? "too_short" : "not_checkable" });
       continue;
     }
-    const parts = splitCompound(raw);
+    const pieces = splitCompoundParts(raw);
+    const parts = pieces.map((p) => p.text);
     if (parts.length > 1) splits += parts.length - 1;
-    for (const part of parts) {
+    for (const [pi, part] of parts.entries()) {
       const key = normalize(part).toLowerCase().replace(/[^a-z0-9%$ ]/g, "");
       if (seen.has(key)) {
         rejected.push({ text: part, reason: "duplicate" });
@@ -2264,12 +2875,12 @@ function stage2(answer, candidates, origin = "model", maxClaims = 60) {
         continue;
       }
       seen.add(key);
-      const loc = locateInAnswer(answer, part, parts.length === 1 ? c.answer_quote : null);
+      const loc = locateInAnswer(answer, part, parts.length === 1 ? c.answer_quote : pieces[pi].quote);
       const type = classifyClaim(part);
       accepted.push({
         text: part,
         claim_type: type,
-        material: c.material === false && type === "opinion" ? false : true,
+        material: isAdvisory(part) ? false : c.material === false && type === "opinion" ? false : true,
         answer_start: loc?.start ?? null,
         answer_end: loc?.end ?? null,
         origin: parts.length > 1 ? "model_split" : origin
@@ -2302,6 +2913,236 @@ function coverageNet(answer, accepted) {
     }
   }
   return added;
+}
+var NO_LABELS = { requirements: /* @__PURE__ */ new Set(), sections: /* @__PURE__ */ new Set(), documents: /* @__PURE__ */ new Set() };
+var DASH = "\\-\\u2010\\u2011\\u2012\\u2013";
+var RUN = new RegExp(`[A-Za-z0-9]+(?:(?:[${DASH}]|[.,](?=\\d))[A-Za-z0-9]+)*`, "g");
+var DASH_RE = new RegExp(`[${DASH}]`, "g");
+var ORDINAL = /^(\d+)(?:st|nd|rd|th)$/i;
+function runsIn(text) {
+  const out = [];
+  for (const m of foldSpaces(text).matchAll(RUN)) {
+    const t = m[0];
+    if (!/\d/.test(t)) continue;
+    const start = m.index ?? 0;
+    const ordinal = ORDINAL.exec(t);
+    out.push({ kind: /[A-Za-z]/.test(t) && !ordinal ? "code" : "number", text: ordinal ? ordinal[1] : t, start, end: start + (ordinal ? ordinal[1].length : t.length) });
+  }
+  return out;
+}
+var codeKeyOf = (t) => t.toUpperCase().replace(DASH_RE, "");
+var groupsOf = (t) => t.split(DASH_RE).map((g) => g.replace(/(?<=\d),(?=\d{3}(?!\d))/g, ""));
+function claimTokens(text) {
+  const codes = /* @__PURE__ */ new Set();
+  const numbers = /* @__PURE__ */ new Set();
+  const groups = /* @__PURE__ */ new Set();
+  for (const r of runsIn(text)) {
+    if (r.kind === "code") codes.add(codeKeyOf(r.text));
+    const g = groupsOf(r.text);
+    if (r.kind === "number") numbers.add(g.join("-"));
+    for (const x of g) for (const d of x.match(/\d+(?:\.\d+)?/g) ?? []) groups.add(d);
+    if (r.kind === "number") for (const x of g) groups.add(x);
+  }
+  const dates = extractDates(text);
+  return { codes, numbers, groups, dates, quantities: extractQuantities(text, dates).filter((q) => q.dimension !== "plain"), text: foldSpaces(text).toLowerCase().replace(/\s+/g, " ") };
+}
+var overlaps = (a, b) => a.start < b.end && b.start < a.end;
+var labelKeysOf = (l) => l ? { requirements: new Set([...l.requirements].map(codeKeyOf)), sections: new Set(l.sections), documents: new Set([...l.documents].map(codeKeyOf)) } : NO_LABELS;
+function tokensOf(text, labels = NO_LABELS) {
+  const out = [];
+  const cited = labels === NO_LABELS ? null : citedLocators(text);
+  const pointsAtSource = (r) => {
+    if (!cited) return false;
+    const key = codeKeyOf(r.text);
+    if (labels.documents.has(key)) return true;
+    if (labels.requirements.has(key) && requirementIds(r.text).length > 0) return true;
+    return cited.sections.includes(r.text) && labels.sections.has(r.text);
+  };
+  const dates = extractDates(text);
+  const quantities = extractQuantities(text, dates).filter((q) => q.dimension !== "plain");
+  for (const d of dates) out.push({ token: { kind: "date", text: d.raw, start: d.start, end: d.end }, date: d });
+  for (const q of quantities) out.push({ token: { kind: "quantity", text: q.raw, start: q.start, end: q.end }, quantity: q });
+  const taken = [...dates, ...quantities];
+  const listMarker = /^\s*\(?(\d{1,3})[.)](?=\s|$)/.exec(text);
+  for (const r of runsIn(text)) {
+    if (taken.some((t) => overlaps(t, r))) continue;
+    if (listMarker && r.kind === "number" && r.start <= listMarker[0].length && r.text === listMarker[1]) continue;
+    if (r.kind === "number" && text[r.start - 1] === "[" && text[r.end] === "]") continue;
+    if (pointsAtSource(r)) continue;
+    out.push({ token: { kind: r.kind, text: r.text, start: r.start, end: r.end } });
+  }
+  return out.sort((a, b) => a.token.start - b.token.start);
+}
+function stated(t, c) {
+  const k = t.token.kind;
+  if (k === "code") return c.codes.has(codeKeyOf(t.token.text));
+  if (k === "number") {
+    const g = groupsOf(t.token.text);
+    return c.numbers.has(g.join("-")) || g.every((x) => c.groups.has(x));
+  }
+  if (k === "date" && t.date) {
+    const d = t.date;
+    if (c.dates.some((x) => ["equal", "claim_more_precise"].includes(compareDates(x, d)))) return true;
+  }
+  if (k === "quantity" && t.quantity) {
+    const q = t.quantity;
+    if (c.quantities.some((x) => compareQuantities(x, q) === "equal")) return true;
+  }
+  const raw = foldSpaces(t.token.text).toLowerCase().replace(/\s+/g, " ");
+  for (let at = c.text.indexOf(raw); at >= 0; at = c.text.indexOf(raw, at + 1)) {
+    if (!/[a-z0-9]/.test(c.text[at - 1] ?? " ") && !/[a-z0-9]/.test(c.text[at + raw.length] ?? " ")) return true;
+  }
+  return false;
+}
+function uncoveredTokens(answer, claims, sourceLabels) {
+  const have = claims.map((c) => claimTokens(c.text));
+  const labels = labelKeysOf(sourceLabels);
+  const out = [];
+  for (const s of splitSentences(answer)) {
+    if (s.text.trim().endsWith("?")) continue;
+    for (const t of tokensOf(s.text, labels)) {
+      if (have.some((c) => stated(t, c))) continue;
+      out.push({ ...t.token, start: s.start + t.token.start, end: s.start + t.token.end });
+    }
+  }
+  return out;
+}
+var wordsAt = (text) => [...foldSpaces(text).matchAll(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g)].map((m) => ({ key: m[0].toLowerCase(), start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
+function occurrences(ws, anchor, from = 0) {
+  const out = [];
+  for (let i = from; i + anchor.length <= ws.length; i++) if (anchor.every((k, j) => ws[i + j].key === k)) out.push(i);
+  return out;
+}
+var MAX_REPLACED_WORDS = 12;
+var MAX_ANCHOR_DISTANCE = 8;
+var CLAUSE_BREAK2 = /;|,\s+(?:and|but|while|whereas)\s+|\s+(?:and also|as well as that)\s+/i;
+function spliceIntoClaim(sentence2, from, to, claim) {
+  const sw = wordsAt(sentence2);
+  const cw = wordsAt(claim);
+  const i0 = sw.findIndex((w) => w.end > from);
+  let i1 = -1;
+  for (let i = sw.length - 1; i >= 0; i--) {
+    if (sw[i].start < to) {
+      i1 = i;
+      break;
+    }
+  }
+  if (i0 < 0 || i1 < i0) return null;
+  const anchorAt = (side, away, len) => {
+    const a = side === "left" ? sw.slice(i0 - away - len, i0 - away) : sw.slice(i1 + 1 + away, i1 + 1 + away + len);
+    return (side === "left" ? i0 - away - len >= 0 : true) && a.length === len ? a : null;
+  };
+  const find = (side, after = 0) => {
+    for (const lens of [[3, 2], [1]]) {
+      for (let away = 0; away <= MAX_ANCHOR_DISTANCE; away++) {
+        for (const len of lens) {
+          const a = anchorAt(side, away, len);
+          if (!a || len === 1 && a[0].key.length < 5) continue;
+          const hits = occurrences(cw, a.map((w) => w.key), after);
+          if (side === "left" ? hits.length === 1 : hits.length >= 1) return { at: hits[0], len, edge: side === "left" ? a[len - 1].end : a[0].start };
+        }
+      }
+    }
+    return null;
+  };
+  const left = i0 === 0 ? null : find("left");
+  if (i0 !== 0 && !left) return null;
+  const afterLeft = left ? left.at + left.len : 0;
+  const right = i1 === sw.length - 1 ? null : find("right", afterLeft);
+  if (i1 !== sw.length - 1 && !right) return null;
+  if ((left?.len ?? 0) + (right?.len ?? 0) < 3) return null;
+  const replaced = (right ? right.at : cw.length) - afterLeft;
+  if (replaced < 0 || replaced > MAX_REPLACED_WORDS) return null;
+  const leftEdge = left ? left.edge : 0;
+  const rightEdge = right ? right.edge : sentence2.length;
+  if (CLAUSE_BREAK2.test(sentence2.slice(leftEdge, from)) || CLAUSE_BREAK2.test(sentence2.slice(to, rightEdge))) return null;
+  const head = left ? claim.slice(0, cw[afterLeft - 1].end) : "";
+  const tail = right ? claim.slice(cw[right.at].start) : "";
+  const middle = sentence2.slice(leftEdge, rightEdge);
+  const out = `${head}${middle}${tail}`.replace(/\s+/g, " ").trim();
+  return finishSentence(right ? out : out.replace(/[.!]+$/, ""));
+}
+function groupsOfTokens(tokens, sentence2) {
+  const out = [];
+  for (const t of tokens) {
+    const last = out[out.length - 1];
+    const prev = last?.[last.length - 1];
+    if (prev && wordsAt(sentence2.text.slice(prev.end - sentence2.start, t.start - sentence2.start)).length <= 3) last.push(t);
+    else out.push([t]);
+  }
+  return out;
+}
+function tokenNet(answer, accepted, sourceLabels) {
+  const dropped = uncoveredTokens(answer, accepted, sourceLabels);
+  if (!dropped.length) return { claims: accepted, dropped, spliced: 0, added: 0 };
+  const claims = accepted.map((c) => ({ ...c }));
+  let spliced = 0;
+  let added = 0;
+  const states = (text, t) => {
+    const c = claimTokens(text);
+    return tokensOf(answer.slice(t.start, t.end)).some((x) => stated(x, c));
+  };
+  for (const s of splitSentences(answer)) {
+    const here = dropped.filter((t) => t.start >= s.start && t.end <= s.end);
+    if (!here.length) continue;
+    for (const group of groupsOfTokens(here, s)) {
+      const open = group.filter((t) => !claims.some((c) => states(c.text, t)));
+      if (!open.length) continue;
+      const from = open[0].start - s.start;
+      const to = open[open.length - 1].end - s.start;
+      const sStems = new Set(contentStems(s.text));
+      const order = claims.map((c, i) => ({ i, here: c.answer_start !== null && c.answer_end !== null && c.answer_start < s.end && c.answer_end > s.start, alike: contentStems(c.text).filter((w) => sStems.has(w)).length })).filter((x) => x.alike > 0).sort((a, b) => Number(b.here) - Number(a.here) || b.alike - a.alike);
+      for (const { i } of order) {
+        const text = spliceIntoClaim(s.text, from, to, claims[i].text);
+        if (!text || !open.every((t) => states(text, t)) || claims.some((c, j) => j !== i && c.text.trim() === text)) continue;
+        claims[i] = { ...claims[i], text, claim_type: classifyClaim(text), material: true, origin: "coverage" };
+        spliced++;
+        break;
+      }
+    }
+    const left = here.filter((t) => !claims.some((c) => states(c.text, t)));
+    if (!left.length) continue;
+    const parts = splitCompound(s.text);
+    let chosen = parts.filter((p) => left.some((t) => states(p, t)));
+    if (!left.every((t) => chosen.some((p) => states(p, t)))) chosen = [s.text];
+    for (const part of chosen) {
+      if (claims.some((c) => c.text.trim() === part.trim())) continue;
+      const loc = locateQuote(answer, part.replace(/\.$/, ""));
+      claims.push({ text: part, claim_type: classifyClaim(part), material: true, answer_start: loc.ok ? loc.span.start : s.start, answer_end: loc.ok ? loc.span.end : s.end, origin: "coverage" });
+      added++;
+    }
+  }
+  return { claims, dropped, spliced, added };
+}
+function answerUnits(answer, accepted) {
+  const units = [];
+  for (const s of splitSentences(answer)) {
+    if (isAdvisory(s.text)) {
+      units.push({ range: s, claims: [{ text: finishSentence(s.text), claim_type: "opinion", material: false, answer_start: s.start, answer_end: s.end, origin: "model_split" }] });
+      continue;
+    }
+    for (const g of semicolonSegments(s)) {
+      const list = instructionList(g);
+      if (!list || list.items.length < 2 || !list.items.every((it) => words(it.text).length >= 2)) continue;
+      units.push({
+        range: g,
+        claims: list.items.map((it) => {
+          const text = finishSentence(capitalize(withLead(list, it)));
+          return { text, claim_type: classifyClaim(text), material: true, answer_start: it.start, answer_end: it.end, origin: "model_split" };
+        })
+      });
+    }
+  }
+  if (!units.length) return accepted;
+  const within = (c, r) => {
+    if (c.answer_start === null || c.answer_end === null) return false;
+    const span = Math.max(1, c.answer_end - c.answer_start);
+    return Math.min(c.answer_end, r.end) - Math.max(c.answer_start, r.start) >= 0.5 * span && coverage(contentStems(c.text), r.text) >= 0.6;
+  };
+  const kept = accepted.filter((c) => !units.some((u) => within(c, u.range)));
+  const seen = new Set(kept.map((c) => normalize(c.text).toLowerCase()));
+  const added = units.flatMap((u) => u.claims).filter((c) => !seen.has(normalize(c.text).toLowerCase()));
+  return [...kept, ...added].sort((a, b) => (a.answer_start ?? Number.MAX_SAFE_INTEGER) - (b.answer_start ?? Number.MAX_SAFE_INTEGER));
 }
 
 // ../verify-core/src/citations.ts
@@ -2337,7 +3178,7 @@ function citationStatus(required, cited, supportingSourceIds) {
 function hashSources(sources) {
   return sources.map((s) => ({ ...s, hash: sha256Hex(s.text) }));
 }
-function stripMarkers(claim) {
+function stripMarkers2(claim) {
   return claim.replace(/\s*\[[^\]]*\]/g, "").trim();
 }
 function asSpan(source, start, end, role, match = "exact", distance = 0) {
@@ -2353,17 +3194,169 @@ var DERIVATION_CUE = /\b(?:total|totals|totaling|totalling|combined|altogether|i
 function isValueRow(r) {
   return VALUE_TYPES.has(r.type) || r.type === "scope" && /bound|rate/.test(r.note) || /value inside/.test(r.note);
 }
+var LEAD_INS = [
+  /^(?:according to|per|as (?:stated|specified|required|described|set out) (?:in|by)|as per|under|in)\s+([^,]{1,80}),\s+([\s\S]+)$/i,
+  /^((?:the\s+)?[^,]{1,60}?)\s+(?:states|says|requires|specifies|provides|reads)(?:\s+that|:)\s+([\s\S]+)$/i,
+  /^([A-Z][A-Z0-9]{0,7}-\d{1,6}(?:\.\d+)*)\s*[:\u2013\u2014-]\s+([\s\S]+)$/
+];
+var LEAD_IN_ID = /\b[A-Z][A-Z0-9]{0,7}-\d{1,6}(?:\.\d+)*\b|\b(?:section|clause|requirement|§)\s*\d+(?:\.\d+)*\b/i;
+var DOC_NOUN = /^(?:the\s+|this\s+|our\s+)?(?:(?:software\s+)?requirements?(?:\s+(?:document|specification|spec))?|spec(?:ification)?|srs|document|documentation|source|sources|policy|contract|manual|standard|guide|terms|agreement|handbook|faq)$/i;
+var LEAD_IN_MIN_WORDS = 6;
+function leadInHolds(named2, source, start) {
+  const id = named2.match(LEAD_IN_ID)?.[0];
+  if (id) {
+    const lineStart = source.text.lastIndexOf("\n", start - 1) + 1;
+    const before = source.text.slice(Math.max(lineStart, start - 120), start).toLowerCase();
+    return before.includes(id.toLowerCase()) || /^(?:section|clause|requirement|§)/i.test(id) && before.includes(id.replace(/^\D+/, ""));
+  }
+  const n = normalize(named2).toLowerCase().trim();
+  if (DOC_NOUN.test(n)) return true;
+  const title = normalize(source.title ?? "").toLowerCase();
+  return n.length >= 3 && (n === source.id.toLowerCase() || title.length > 0 && (title.includes(n.replace(/^the\s+/, "")) || n.includes(title)));
+}
+function leadInMatch(claim, sources) {
+  for (const re of LEAD_INS) {
+    const m = claim.match(re);
+    if (!m) continue;
+    const named2 = m[1].trim();
+    const core = m[2].trim().replace(/[.!]+$/, "");
+    if (core.split(/\s+/).length < LEAD_IN_MIN_WORDS) continue;
+    for (const s of sources) {
+      const r = locateWhole(s.text, core);
+      if (r.ok && r.span.match_type !== "punctuation_tolerant" && leadInHolds(named2, s, r.span.start)) {
+        return { source: s, start: r.span.start, end: r.span.end, match: r.span.match_type, distance: r.span.edit_distance, leadIn: claim.slice(0, claim.length - m[2].length).trim(), core };
+      }
+    }
+  }
+  return null;
+}
+var WORD_CHAR = /[\p{L}\p{N}]/u;
+function locateWhole(text, quote) {
+  const r = locateQuote(text, quote);
+  if (!r.ok) return r;
+  const bounded = (start, end) => !(WORD_CHAR.test(text[end] ?? "") && WORD_CHAR.test(text[end - 1] ?? "")) && !(WORD_CHAR.test(text[start - 1] ?? "") && WORD_CHAR.test(text[start] ?? ""));
+  if (bounded(r.span.start, r.span.end)) return r;
+  if (r.span.match_type !== "exact") return { ok: false, reason: "not_found" };
+  for (let at = text.indexOf(r.span.quote, r.span.start + 1); at >= 0; at = text.indexOf(r.span.quote, at + 1)) {
+    if (bounded(at, at + r.span.quote.length)) return { ok: true, span: { ...r.span, start: at, end: at + r.span.quote.length } };
+  }
+  return { ok: false, reason: "not_found" };
+}
+var VALUE_SUPPORT_MIN_COVERAGE = 1;
+var VALUE_SUPPORT_MIN_REVERSE = 1;
+var VALUE_SUPPORT_MIN_STEMS = 3;
+var IDENTIFIER = new RegExp(`${REQUIREMENT_ID_SOURCE}|\\b[A-Z]{2,6}-\\d{1,5}(?:\\.\\d{1,3})?\\b`, "g");
+function maskIdentifiers(text) {
+  return text.replace(IDENTIFIER, (m) => "X".repeat(m.length));
+}
+function valueVerbatimSupport(claimRaw, sources) {
+  const claim = stripMarkers2(claimRaw);
+  const parts = splitSentences(claim).filter((x) => x.text.trim().length > 0);
+  if (parts.length > 1) {
+    let best2 = null;
+    for (const part of parts) {
+      const dated2 = extractDates(part.text);
+      if (!extractQuantities(part.text, dated2).length && !dated2.length) continue;
+      const one = valueVerbatimSupport(part.text, sources);
+      if (!one) return null;
+      if (!best2 || one.coverage > best2.coverage) best2 = one;
+      if (one.partial) best2 = { ...best2, partial: true };
+    }
+    return best2;
+  }
+  const direct = passageStating(claim, sources);
+  if (direct) return direct;
+  const clauses = [
+    ...splitClauses({ start: 0, end: claim.length, text: claim }).map((c) => c.text),
+    // Also the parts a comma or dash sets off, which splitClauses keeps together (", which matches
+    // the platform guidance"): the part that carries the value is what the passage has to state.
+    ...claim.split(/,\s+(?:which|who|that|and|but|so|as|where|while)\b|\s+[-–—]\s+/i)
+  ].map((c) => c.trim().replace(/[.,;:]+$/, "")).filter((t) => t.length > 0 && t !== claim.trim().replace(/[.,;:]+$/, "") && contentStems(t).length >= VALUE_SUPPORT_MIN_STEMS);
+  let best = null;
+  for (const c of clauses) {
+    const hit = passageStating(c, sources);
+    if (hit && (!best || hit.coverage > best.coverage)) best = { ...hit, partial: true };
+  }
+  return best;
+}
+function passageStating(claim, sources) {
+  const stems = valueStems(claim);
+  if (stems.length < VALUE_SUPPORT_MIN_STEMS) return null;
+  const dates = extractDates(claim);
+  const quantities = extractQuantities(claim, dates);
+  if (!quantities.length && !dates.length) return null;
+  const negated = polarityCount(claim) % 2;
+  let best = null;
+  for (const source of sources) {
+    for (const sent of splitSentences(source.text)) {
+      const text = sent.text;
+      const cov = coverage(stems, valueStems(text));
+      if (cov < VALUE_SUPPORT_MIN_COVERAGE || best && cov <= best.coverage) continue;
+      const sentDates = extractDates(text);
+      const sentQuantities = extractQuantities(text, sentDates);
+      if (!quantities.every((q) => sentQuantities.some((o) => compareQuantities(q, o) === "equal"))) continue;
+      if (!dates.every((d) => sentDates.some((o) => compareDates(d, o) === "equal"))) continue;
+      const offered = extractQuantities(maskIdentifiers(text), sentDates);
+      if (quantities.some((q) => offered.filter((o) => o.dimension === q.dimension).length > 1)) continue;
+      if (dates.length && sentDates.length > dates.length) continue;
+      if (polarityCount(text) % 2 !== negated) continue;
+      if (coverage(valueStems(maskIdentifiers(text).replace(/X+/g, " ")), stems) < VALUE_SUPPORT_MIN_REVERSE) continue;
+      if (supersededRisk(claim, sources, source)) continue;
+      best = { source, start: sent.start, end: sent.end, coverage: cov, partial: false };
+    }
+  }
+  return best;
+}
+var fold2 = (s) => s.length >= 6 && s.endsWith("e") ? s.slice(0, -1) : s;
+function valueStems(text) {
+  return contentStems(text).map(fold2);
+}
+var RESTRICTIVE_OPENER = /^(?:in|on|with|without|under|over|within|from|outside|inside|among|between|during|above|below|who|whose|whom|that|which|based|located|situated|registered|enrolled|licensed|certificated|holding|using|operating|equipped|having|covered|subject|eligible|classified|assigned|designated|identified|listed|described|serving|employed|residing|domiciled|incorporated|established|approved|authorized|qualified|selected|affected)$/i;
+function narrowingWords(claim, passage) {
+  const tokens = (t) => words(maskIdentifiers(t).replace(/X+/g, " ")).map((w) => ({ raw: w, stem: fold2(stem(w)), content: !STOPWORDS.has(w) && w.length > 1 && !/^\d/.test(w) }));
+  const theirs = tokens(passage);
+  const mine = tokens(claim);
+  const theirContent = theirs.map((t, i) => ({ ...t, i })).filter((t) => t.content);
+  const myContent = mine.filter((t) => t.content);
+  if (myContent.length < 3 || theirContent.length <= myContent.length) return null;
+  const at = [];
+  let j = 0;
+  for (const w of myContent) {
+    while (j < theirContent.length && theirContent[j].stem !== w.stem) j++;
+    if (j >= theirContent.length) return null;
+    at.push(j++);
+  }
+  const gaps = [];
+  for (let i = 1; i < at.length; i++) {
+    if (at[i] > at[i - 1] + 1) gaps.push({ after: i - 1, from: at[i - 1], to: at[i] });
+  }
+  if (gaps.length !== 1) return null;
+  const gap = gaps[0];
+  if (at.length - gap.after - 1 < 2) return null;
+  const raw = theirs.slice(theirContent[gap.from].i + 1, theirContent[gap.to].i);
+  const theirRun = raw.map((t) => t.raw);
+  const myRun = mine.slice(mine.indexOf(myContent[gap.after]) + 1, mine.indexOf(myContent[gap.after + 1])).map((t) => t.raw);
+  const extra = [];
+  let k = 0;
+  for (const w of theirRun) {
+    if (k < myRun.length && myRun[k] === w) k++;
+    else extra.push(w);
+  }
+  if (!extra.slice(0, 2).some((w) => RESTRICTIVE_OPENER.test(w))) return null;
+  return raw.filter((t) => t.content).map((t) => t.raw);
+}
 function codeFacts(claimRaw, sources) {
-  const claim = stripMarkers(claimRaw);
+  const claim = stripMarkers2(claimRaw);
   const bare = claim.replace(/[.!]+$/, "");
   let whole = null;
   for (const s of sources) {
-    const r = locateQuote(s.text, bare);
+    const r = locateWhole(s.text, bare);
     if (r.ok) {
       whole = { source: s, start: r.span.start, end: r.span.end, match: r.span.match_type, distance: r.span.edit_distance };
       break;
     }
   }
+  whole ??= leadInMatch(claim, sources);
   const templateConflicts = [];
   const templateSupports = [];
   for (const m of templateMatches(claim, sources)) {
@@ -2373,7 +3366,7 @@ function codeFacts(claimRaw, sources) {
   }
   templateConflicts.sort((a, b) => Number(a.kind === "modality") - Number(b.kind === "modality"));
   const allText = sources.map((s) => s.text).join("\n").toLowerCase();
-  const comp = claim.match(EXTERNAL_COMPARATIVE);
+  const comp = claim.match(EXTERNAL_COMPARATIVE) ?? (rulesNext() ? claim.match(EXTERNAL_COMPARATIVE_NEXT) : null);
   const oos = claim.match(OUT_OF_SCOPE);
   const stems = contentStems(claim);
   let bestCoverage = 0;
@@ -2397,8 +3390,100 @@ var COMMA_QUALIFIER_LEAD = /^\s*[,;]\s*(?:provided|providing|unless|except|exclu
 var COMMA_TIME_LEAD = /^\s*[,;]\s*(?:within|no later than|not later than|in no event later than|no earlier than|not earlier than|prior to|before|until|by)\b/i;
 var TEMPORAL_WORD = /\d|\b(?:days?|weeks?|months?|years?|hours?|minutes?|business|calendar|billing cycles?|date|time|deadline|period|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 var NON_QUALIFIER_STEMS = /* @__PURE__ */ new Set(["available", "to", "eligible", "apply", "applies", "only", "for", "in", "on", "with", "who", "that"]);
+var RESTRICTS_ANAPHORIC = /^(?:(?:this|these|that|those)\b[^.;!?]{0,40}?\b(?:applies|apply|is\s+limited|are\s+limited|is\s+valid\s+only|are\s+valid\s+only|is\s+restricted|are\s+restricted|does\s+not\s+apply|do\s+not\s+apply|doesn't\s+apply|don't\s+apply|is\s+not\s+available|are\s+not\s+available|only\b)|the\s+(?:offer|discount|deal|benefit|promotion|program|programme|coverage|credit|rate|waiver|refund|warranty|guarantee|fee|price)\b[^.;!?]{0,40}?\b(?:applies\s+only|only\s+applies|apply\s+only|is\s+limited|are\s+limited|is\s+valid\s+only|is\s+restricted|does\s+not\s+apply|doesn't\s+apply|is\s+not\s+available|is\s+available\s+only|only\b))/i;
+var RESTRICTS_LEAD = /^(?:only|except|excluding|unless|not\s+valid|not\s+available)\b/i;
+var RESTRICTS_EXCLUSION = [
+  /\b(?:is|are)\s+(?:not\s+(?:eligible|covered|included|refundable|returnable|accepted|available)|excluded|ineligible|exempt)\b/i,
+  /\b(?:does|do)\s+not\s+apply\b|\bdoesn't\s+apply\b|\bdon't\s+apply\b|\bnot\s+applicable\b/i,
+  /\b(?:cannot|can't|can\s+not)\s+be\b/i
+];
+var SUBJECT_END = /\b(?:is|are|was|were|can|cannot|can't|may|must|will|won't|receive|receives|get|gets|cover|covers|include|includes|cost|costs|take|takes|ship|ships|offer|offers|apply|applies|has|have|qualify|qualifies|earn|earns|pay|pays)\b/i;
+var SUBJECT_FILLER = /* @__PURE__ */ new Set(["the", "a", "an", "our", "your", "all", "every", "each", "any", "you", "we", "they", "it", "this", "these", "most"]);
+function scopedSubject(sentence2) {
+  const m = SUBJECT_END.exec(sentence2);
+  const subject = m ? sentence2.slice(0, m.index) : sentence2;
+  if (/\b(?:who|that|which|whose)\b/i.test(subject)) return true;
+  return subject.toLowerCase().split(/[^a-z0-9-]+/).filter((w) => w && !SUBJECT_FILLER.has(w)).length >= 2;
+}
+var RESTRICTS_WEAK = /\b(?:must|(?:is|are)\s+required|requires?|need\s+to|needs\s+to)\b/i;
+var RESTRICTION_WORDS = /* @__PURE__ */ new Set(["this", "these", "that", "those", "appli", "apply", "applies", "only", "limit", "limited", "valid", "avail", "available", "restrict", "restricted", "elig", "eligible", "exclud", "excluded", "cover", "covered", "includ", "included", "requir", "required", "must", "need", "cannot", "not", "offer", "except"]);
+function followingRestrictions(text, supportEnd) {
+  const sentences = splitSentences(text);
+  const i = sentences.findIndex((s) => s.start < supportEnd && s.end >= supportEnd);
+  if (i < 0) return { supported: "", restrictions: [] };
+  const supported = sentences[i];
+  const keyStems = new Set(contentStems(supported.text).filter((st) => !NON_QUALIFIER_STEMS.has(st) && !RESTRICTION_WORDS.has(st)));
+  const scoped = scopedSubject(supported.text.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""));
+  const out = [];
+  for (let k = i + 1; k < sentences.length && out.length < 4; k++) {
+    const next = sentences[k];
+    const between = text.slice(Math.min(supportEnd, sentences[k - 1].end), next.start);
+    if (/\n\s*\n/.test(between) || /\n\s*#/.test(between) || /^\s*#/.test(next.text)) break;
+    const item = /^\s*(?:[-*•]|\d+[.)])\s+/.test(text.slice(text.lastIndexOf("\n", next.start) + 1, next.end));
+    const body = next.text.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim();
+    const exclusion = RESTRICTS_EXCLUSION.some((re) => re.test(body));
+    const strong = RESTRICTS_ANAPHORIC.test(body) || RESTRICTS_LEAD.test(body) || exclusion && !scoped;
+    const weak = !strong && (exclusion || RESTRICTS_WEAK.test(body));
+    if (strong) out.push({ start: next.start, end: next.end, text: body, kind: "restricts" });
+    else if (weak) out.push({ start: next.start, end: next.end, text: body, kind: "maybe" });
+    if (!item || !(strong || weak)) break;
+  }
+  return { supported: supported.text, restrictions: out };
+}
+function restatesRestriction(answer, restriction, supported = "") {
+  const topic = new Set(contentStems(supported));
+  const key = contentStems(restriction).filter((st) => !NON_QUALIFIER_STEMS.has(st) && !RESTRICTION_WORDS.has(st) && !topic.has(st));
+  if (!key.length) return true;
+  return coverage(key, contentStems(answer)) >= 0.4;
+}
 var EXPLICIT_EXCEPTION = /\b(?:except|excluding|excludes?|excluded|other\s+than|with\s+the\s+exception\s+of|(?:does|do)\s+not\s+apply\s+to|doesn't\s+apply\s+to|not\s+applicable\s+to|not\s+included|not\s+eligible|ineligible)\b/i;
-function verbatimQualifiers(claim, ctx, span) {
+var CUT_SEPARATE_TAIL = /^(?:[,;:]\s*)?(?:(?:and|but|or|nor|so|yet|while|whereas|although|though|because|since|as\s+well\s+as)\b(?!\s+only\b)|(?<=[,;:]\s*)(?:which|who|whose)\b|(?:e\.g\.|i\.e\.|for\s+example|for\s+instance|such\s+as|including|namely|see|according\s+to|as\s+(?:described|stated|noted|explained|shown|set\s+out|defined)\b)|(?:by\s+which\s+\w+\s+means?|that\s+is|in\s+other\s+words|meaning|in\s+order\s+to|so\s+that|so\s+as\s+to|(?:after|before|from|by|until)\s+which|at\s+which\s+point)\b|(?:you|we|they|it|he|she|i)\s+(?:can|could|may|might|will|would|should|must|need|have|get|are|is|do)\b)/i;
+var CUT_REFERENCE = /^\(\s*(?:see|cf\.|§|section|sec\.|form|table|figure|appendix|\d+\s+(?:CFR|U\.S\.C\.))[^)]*\)$/i;
+var CUT_GOVERNING_LEAD = /^(?:if|when|whenever|once|unless|provided|providing|only|after|before|until|upon|where|wherever|while|as\s+long\s+as|so\s+long\s+as|as\s+soon\s+as|in\s+the\s+event|except|subject\s+to|for|in|on|at|during|within|from|beginning|starting|effective|as\s+of|to\s+the\s+extent|with|without|under|by)\b/i;
+var CUT_MARKER_LEAD = /^(?:however|also|additionally|in\s+addition|furthermore|moreover|(?:please\s+)?note(?:\s+that)?|for\s+example|for\s+instance|in\s+general|as\s+a\s+reminder|importantly|finally|first(?:ly)?|second(?:ly)?|third(?:ly)?|thus|therefore|accordingly|similarly|likewise|in\s+short|in\s+summary)\s*[,:]?$/i;
+var CUT_FINITE_VERB = /\b(?:is|are|was|were|has|have|had|can|cannot|could|will|would|may|might|must|shall|should|does|do|did|get|gets|pay|pays|offer|offers|receive|receives|apply|applies|cost|costs|take|takes|include|includes|require|requires|allow|allows)\b/i;
+var CUT_CLAUSE_BREAK = /;\s+|,\s+(?:and|but|while|whereas|so|or|yet)\s+|\s+(?:-|—|–)\s+/;
+var SHARED_SUBJECT_LIMIT = /^,?\s*(?:and|but)\s+(?:also\s+)?(?:requires?|needs?|must|cannot|can\s+not|can't|(?:can|may)\s+only|expires?|excludes?|(?:applies|apply)\s+only|only\s+(?:applies|apply|covers?|includes?|works?)|(?:is|are)\s+(?:only|limited|restricted|subject\s+to|valid\s+only|not\s+(?:available|valid|refundable|transferable|eligible|combinable))|(?:is|are)\s+(?:available|valid|offered|open)\s+only)\b/i;
+function pastEvent(claim) {
+  if (/\b(?:was|were|had|did)\b/i.test(claim)) return true;
+  return /\b[a-z]+ed\b/i.test(claim) && /\b(?:in\s+(?:19|20)\d\d|last\s+(?:year|month|week|spring|summer|fall|autumn|winter)|\d+\s+\w+\s+ago|yesterday|earlier\s+this\s+\w+)\b/i.test(claim);
+}
+function separateTail(rest, claim = "") {
+  const t = rest.trim();
+  if (!t) return true;
+  if (SHARED_SUBJECT_LIMIT.test(t)) return false;
+  if (CUT_SEPARATE_TAIL.test(t)) return true;
+  if (/^,\s*(?:to\s+[a-z]|(?:[$€£]\s?)?\d)/i.test(t)) return true;
+  const first = t.replace(/^,\s*/, "").split(CUT_CLAUSE_BREAK)[0].replace(/[.!?]+$/, "");
+  if (/^,\s*following\b/i.test(t) && !TEMPORAL_WORD.test(first) && pastEvent(claim)) return true;
+  if (/^,/.test(t) && /^(?:[\w-]+\s+){0,3}[\w-]+\s+(?:included|provided|supplied)$/i.test(first) && !/\bnot\b/i.test(first)) return true;
+  return /^to\s+(?!(?:the|a|an|any|all|each|every|either|both|this|that|these|those|its|their|our|your|his|her|my|anyone|everyone|someone|them|us|you|people|staff|family|children|personnel|home|work|school)\b)[a-z]+(?<!s)\s+(?!(?:of|within|in|at|on|outside|inside|near)\b)/.test(t);
+}
+function cutOffConditions(text, start, end, claim) {
+  const sentence2 = sentenceAround(text, start, end);
+  const claimStems = new Set(contentStems(claim));
+  const adds = (t) => contentStems(t).some((st) => !NON_QUALIFIER_STEMS.has(st) && !claimStems.has(st));
+  const out = [];
+  const before = text.slice(sentence2.start, start);
+  const ownStart = [...before.matchAll(/[.!?]["'”’)\]]*\s+(?=["“(]?[A-Z0-9]|$)|\n\s*/g)].pop();
+  const lead = before.slice(ownStart ? (ownStart.index ?? 0) + ownStart[0].length : 0).replace(SENTENCE_LABEL, "").replace(/^[\s"'“‘(]+/, "").trimEnd();
+  if (lead && adds(lead) && !CUT_MARKER_LEAD.test(lead)) {
+    const governing = CUT_GOVERNING_LEAD.test(lead);
+    const endsClause = /;$/.test(lead);
+    const endsCoordinator = /(?:^|[\s,])(?:and|but|or|nor|yet|so)$/i.test(lead);
+    const endsComma = /,$/.test(lead);
+    const take = endsClause ? false : endsCoordinator ? governing : /:$/.test(lead) ? governing : endsComma ? governing || !CUT_FINITE_VERB.test(lead) && TEMPORAL_WORD.test(lead) : true;
+    if (take) out.push({ side: "before", text: lead.replace(/[,:;]$/, "").trim() });
+  }
+  const rest = text.slice(end, sentence2.end).split(/(?<=[.!?]["'”’)\]]*)\s+(?=["“(]?[A-Z0-9])|\n/)[0].replace(/[\s.!?"'”’]+$/, "");
+  if (rest.trim() && !separateTail(rest, claim)) {
+    const seg = (SHARED_SUBJECT_LIMIT.test(rest.trim()) ? rest.replace(/^[\s,]+/, "").replace(CUT_CLAUSE_BREAK, "\0").split("\0")[0] : rest.split(CUT_CLAUSE_BREAK)[0]).replace(/^[\s,;:]+/, "").trim();
+    const phrase = seg.replace(/\)$/, "").replace(/^\(/, "").trim();
+    if (seg && adds(seg) && !CUT_REFERENCE.test(seg) && !isUniversalPhrase(phrase) && !isVacuousQualifier(phrase)) out.push({ side: "after", text: seg });
+  }
+  return out;
+}
+function verbatimQualifiers(claim, ctx, span, sourceText) {
   const base2 = compareQualifiers(claim, ctx.text);
   const s0 = span.start - ctx.start;
   const s1 = span.end - ctx.start;
@@ -2416,6 +3501,7 @@ function verbatimQualifiers(claim, ctx, span) {
     const wholeOutside = q.end <= s0 || q.start >= s1;
     const missing = wholeOutside ? claimNorm.includes(normalize(q.text).toLowerCase()) ? [] : contentStems(q.text).filter((st) => !NON_QUALIFIER_STEMS.has(st)).concat(["(outside the quoted span)"]) : contentStems(outsideText).filter((st) => !NON_QUALIFIER_STEMS.has(st) && !claimStems.has(st));
     const inNextSentence = q.start >= sentenceEnd;
+    if (sourceText !== void 0 && q.start >= s1 && !inNextSentence && missing.length && separateTail(ctx.text.slice(s1, sentenceEnd), claim)) continue;
     const nextException = inNextSentence && EXPLICIT_EXCEPTION.test(q.text);
     const row2 = {
       type: q.type,
@@ -2440,6 +3526,23 @@ function verbatimQualifiers(claim, ctx, span) {
       dropped.push(row2);
     }
   }
+  if (sourceText !== void 0) {
+    for (const cut of cutOffConditions(sourceText, span.start, span.end, claim)) {
+      const norm2 = normalize(cut.text).toLowerCase();
+      if (dropped.some((d) => d.source_text && (norm2.includes(normalize(d.source_text).toLowerCase()) || normalize(d.source_text).toLowerCase().includes(norm2)))) continue;
+      const row2 = {
+        type: "condition",
+        claim_text: null,
+        source_text: cut.text,
+        status: "dropped",
+        material: true,
+        note: cut.side === "before" ? "opens the source sentence the claim is part of, and governs it" : "rest of the source sentence, cut off by the claim",
+        proposed_by: "code"
+      };
+      rows.push(row2);
+      dropped.push(row2);
+    }
+  }
   return {
     rows,
     dropped,
@@ -2456,10 +3559,99 @@ function conflictReason(kind) {
   if (kind === "modality") return "qualifier_loss";
   return kind === "number" ? "number_mismatch" : kind === "date" ? "date_mismatch" : "negation";
 }
+var TRAILING_CONDITION = /(?:,\s*|\s+)((?:unless|except(?:\s+(?:when|where|if|that|for|in))?|provided(?:\s+that)?|providing\s+that|only\s+(?:if|when|where)|as\s+long\s+as|so\s+long\s+as|if\s+[^,.;]{1,80}?\b(?:is|are|has|have|does|do|was|were)\s+not\b|if\s+[^,.;]{1,80}?\bnot\b)[^.;]*?)\s*[.;]?\s*$/i;
+var LEADING_CONDITION = /^((?:except(?:\s+(?:for|when|where|in))?|unless|provided(?:\s+that)?|only\s+(?:if|when|where)|as\s+long\s+as)\s+[^,]{1,120}),\s*/i;
+var NUMBER_TOKEN = /\d+(?:[.,]\d+)*/g;
+var SENTENCE_LABEL = /^(?:[A-Z][A-Z0-9]{0,7}-\d{1,6}(?:\.\d+)*\s*[:\u2013\u2014-]\s*|[-*\u2022]\s+|\(?[a-z0-9]{1,3}\)\s+)/;
+var POINTER_CLAUSE = /^(?:except|unless)\s+(?:as\s+)?(?:otherwise\s+)?(?:provided|specified|stated|set\s+out|described|noted|required|permitted|indicated)\b|^(?:except|unless)\s+otherwise\b/i;
+function droppedConditionIn(claimRaw, sources) {
+  const claim = stripMarkers2(claimRaw);
+  const claimStems = contentStems(claim);
+  if (claimStems.length < 4) return null;
+  const claimNums = new Set(claim.match(NUMBER_TOKEN) ?? []);
+  let best = null;
+  let runnerUp = 0;
+  for (const s of sources) {
+    for (const r of splitSentences(s.text)) {
+      const text = r.text;
+      if (!/\b(?:unless|except|provided|providing|only\s+(?:if|when|where)|as\s+long\s+as|if\b)/i.test(text)) continue;
+      const nums = new Set(text.match(NUMBER_TOKEN) ?? []);
+      if ([...claimNums].some((n) => !nums.has(n))) continue;
+      const label = text.match(SENTENCE_LABEL)?.[0] ?? "";
+      const lead = text.slice(label.length).match(LEADING_CONDITION);
+      const trail = lead ? null : text.match(TRAILING_CONDITION);
+      const m = lead ?? trail;
+      if (!m) continue;
+      const clause = m[1].trim().replace(/[.;,]+$/, "");
+      if (POINTER_CLAUSE.test(clause)) continue;
+      const clauseAt = text.indexOf(clause);
+      const main2 = lead ? text.slice(label.length + m[0].length) : text.slice(label.length, m.index);
+      const mainStems = contentStems(main2);
+      if (mainStems.length < 4) continue;
+      const clauseStems = contentStems(clause.replace(/^(?:unless|except(?:\s+(?:when|where|if|that|for|in))?|provided(?:\s+that)?|providing\s+that|only\s+(?:if|when|where)|as\s+long\s+as|so\s+long\s+as|if)\s+/i, ""));
+      if (!clauseStems.length) continue;
+      const covMain = coverage(mainStems, claimStems);
+      const covClaim = coverage(claimStems, mainStems);
+      if (covMain < 0.75 || covClaim < 0.7) continue;
+      if (coverage(clauseStems, claimStems) >= 0.5) continue;
+      const score = covMain + covClaim;
+      if (!best || score > best.score) {
+        runnerUp = best?.score ?? runnerUp;
+        best = { source: s, start: r.start, end: r.end, clause, clauseStems, clauseStart: r.start + clauseAt, clauseEnd: r.start + clauseAt + clause.length, score };
+      } else runnerUp = Math.max(runnerUp, score);
+    }
+  }
+  if (!best || best.score - runnerUp < 0.05) return null;
+  const { score: _score, ...found } = best;
+  void _score;
+  return found;
+}
+var CHANGE_CUE = /\b(?:(?:is|are|was|were|will be)\s+now|now\s+(?:is|are|requires?|allows?|limits?)|(?:changed|updated|revised|amended|increased|decreased|reduced|raised|lowered|extended|shortened)\s+(?:from|to)|replac(?:es|ed|ing)|supersed(?:es|ed|ing)|effective\s+(?:from|on|as of|immediately)|previously|no longer|instead of|as of (?:revision|version|\d))\b/i;
+function paragraphAt(text, at) {
+  const a = text.lastIndexOf("\n\n", at);
+  const b = text.indexOf("\n\n", at);
+  return { start: a < 0 ? 0 : a + 2, end: b < 0 ? text.length : b };
+}
+function supersededRisk(claim, sources, supporting) {
+  const mine = sourceRecency(supporting);
+  const claimStems = contentStems(claim);
+  return sources.some((s) => {
+    if (s.id === supporting.id) return false;
+    const r = sourceRecency(s);
+    const newer = r.day !== null && (mine.day === null || r.day > mine.day) || r.superseding && !mine.superseding;
+    return newer && coverage(claimStems, s.text) >= 0.5;
+  });
+}
+function nearTwins(facts) {
+  const w = facts.whole;
+  if (!w || w.match !== "exact" && w.match !== "normalized") return [];
+  const own = paragraphAt(w.source.text, w.start);
+  return facts.templateConflicts.filter((c) => {
+    if (c.kind === "modality" || c.source.id !== w.source.id) return false;
+    const p = paragraphAt(c.source.text, c.start);
+    if (p.start === own.start) return false;
+    const after = c.source.text.slice(c.end, Math.min(p.end, c.end + 300));
+    return !CHANGE_CUE.test(c.source.text.slice(Math.max(p.start, c.start - 200), c.end) + after);
+  });
+}
 function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
-  const claim = stripMarkers(claimRaw);
+  const claim = stripMarkers2(claimRaw);
   const checks = [];
   if (facts.arithmetic) checks.push(facts.arithmetic);
+  if (isAdvisory(claim)) {
+    return {
+      verdict: "unverifiable",
+      failure_reason: "out_of_scope",
+      rule_id: "R-ADVISORY-LABELED",
+      resolved_by: "code",
+      spans: [],
+      context: null,
+      qualifiers: [],
+      checks: [...checks, { kind: "span_match", result: "inconclusive", detail: "the answer labels this as advice or a disclaimer, not as something the sources state" }],
+      discarded_quotes: 0,
+      internal_score: 0.9
+    };
+  }
   if (facts.arithmetic?.result === "fail") {
     const operandSpan = sources.map((s) => ({ s, q: extractQuantities(claim).find((q) => q.dimension !== "plain" && s.text.includes(q.raw.trim())) })).find((x) => x.q);
     if (operandSpan?.q) {
@@ -2483,7 +3675,9 @@ function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
     ...facts.whole ? [facts.whole.source.id] : [],
     ...facts.templateSupports.map((t) => t.source.id)
   ]);
-  const conflictSources = new Set(facts.templateConflicts.filter((t) => t.kind !== "modality").map((t) => t.source.id));
+  const twins = nearTwins(facts);
+  const conflictSources = new Set(facts.templateConflicts.filter((t) => t.kind !== "modality" && !twins.includes(t)).map((t) => t.source.id));
+  if (twins.length) checks.push({ kind: "span_match", result: "pass", detail: `${twins.length} similar sentence${twins.length === 1 ? "" : "s"} elsewhere in ${facts.whole.source.id} state${twins.length === 1 ? "s" : ""} other values about other items; the claim is that source's own sentence, word for word` });
   if (supportSources.size && conflictSources.size) {
     const involved = sources.filter((s) => supportSources.has(s.id) || conflictSources.has(s.id));
     const gov = governingSource(involved.map(sourceRecency));
@@ -2521,16 +3715,7 @@ function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
       };
     }
   }
-  const supersededRisk = (supporting) => {
-    const mine = sourceRecency(supporting);
-    const claimStems = contentStems(claim);
-    return sources.some((s) => {
-      if (s.id === supporting.id) return false;
-      const r = sourceRecency(s);
-      const newer = r.day !== null && (mine.day === null || r.day > mine.day) || r.superseding && !mine.superseding;
-      return newer && coverage(claimStems, s.text) >= 0.5;
-    });
-  };
+  const superseded = (supporting) => supersededRisk(claim, sources, supporting);
   const valuesElsewhere = (exclude) => {
     const values = extractQuantities(claim).filter((q) => q.dimension !== "plain");
     if (!values.length) return false;
@@ -2542,12 +3727,12 @@ function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
       })
     );
   };
-  if (facts.whole && !(conflictSources.size && !supportSources.has(facts.whole.source.id)) && !supersededRisk(facts.whole.source)) {
+  if (facts.whole && !(conflictSources.size && !supportSources.has(facts.whole.source.id)) && !superseded(facts.whole.source)) {
     const w = facts.whole;
     const ctx = contextOf(w.source, w);
-    const cmp = verbatimQualifiers(claim, ctx, w);
+    const cmp = verbatimQualifiers(w.core ?? claim, ctx, w, w.source.text);
     const span = asSpan(w.source, w.start, w.end, "supports", w.match, w.distance);
-    checks.push({ kind: "span_match", result: "pass", detail: `claim found ${w.match === "exact" ? "verbatim" : `(${w.match})`} in ${w.source.id}` });
+    checks.push({ kind: "span_match", result: "pass", detail: w.leadIn ? `after the lead-in "${w.leadIn}", claim found ${w.match === "exact" ? "verbatim" : `(${w.match})`} in ${w.source.id}` : `claim found ${w.match === "exact" ? "verbatim" : `(${w.match})`} in ${w.source.id}` });
     checks.push({ kind: "qualifiers", result: cmp.dropped.length ? "fail" : "pass", detail: cmp.dropped.length ? `dropped: ${cmp.dropped.map((d) => d.source_text).join("; ")}` : "no material qualifier dropped" });
     if (cmp.dropped.length) {
       return {
@@ -2580,7 +3765,7 @@ function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
     }
   }
   const first = facts.templateConflicts[0];
-  if (first?.kind === "modality" && !supportSources.size && !supersededRisk(first.source)) {
+  if (first?.kind === "modality" && !supportSources.size && !superseded(first.source)) {
     const ctx = contextOf(first.source, first);
     return {
       verdict: "unsupported",
@@ -2597,7 +3782,7 @@ function decideByCode(claimRaw, sources, facts = codeFacts(claimRaw, sources)) {
       internal_score: 0.93
     };
   }
-  if (facts.templateConflicts.length && first.kind !== "modality" && !supportSources.size && !valuesElsewhere(facts.templateConflicts[0].source.id) && !supersededRisk(facts.templateConflicts[0].source)) {
+  if (facts.templateConflicts.length && first.kind !== "modality" && !supportSources.size && !valuesElsewhere(facts.templateConflicts[0].source.id) && !superseded(facts.templateConflicts[0].source)) {
     const c = facts.templateConflicts[0];
     const ctx = contextOf(c.source, c);
     return {
@@ -2637,7 +3822,7 @@ function locateEvidence(adj, sources) {
     const order = named2 ? [named2, ...sources.filter((s) => s !== named2)] : sources;
     let found = null;
     for (const s of order) {
-      const r = locateQuote(s.text, e.quote);
+      const r = locateQuote(s.text, e.quote, { tolerateCaseAndUnitSpacing: true });
       if (r.ok) {
         found = { source: s, span: asSpan(s, r.span.start, r.span.end, e.role, r.span.match_type, r.span.edit_distance) };
         break;
@@ -2648,12 +3833,136 @@ function locateEvidence(adj, sources) {
   }
   return { located, discarded };
 }
-function contextsText(located) {
+function spanSentences(source, span) {
+  return splitSentences(source.text).filter((x) => x.end > span.start && x.start < span.end).map((x) => x.text).join(" ");
+}
+function narrowedContext(source, span, claim) {
+  const overlapping = splitSentences(source.text).filter((s) => s.end > span.start && s.start < span.end);
+  if (overlapping.length > 1) {
+    const stems = contentStems(claim);
+    const covering = overlapping.filter((s, i) => coverage(stems, s.text) >= 0.34 || i > 0 && /\?$/.test(overlapping[i - 1].text.trim()) && /^(?:A\s*:\s*)?(?:No|Yes)[.,!]?$/i.test(s.text.trim()) && coverage(stems, overlapping[i - 1].text) >= 0.34);
+    if (covering.length && covering.length < overlapping.length) {
+      const ctx2 = contextOf(source, { start: Math.max(span.start, covering[0].start), end: Math.min(span.end, covering[covering.length - 1].end) });
+      return rulesNext() ? ownClauses(ctx2, claim) : ctx2;
+    }
+  }
+  const ctx = contextOf(source, span);
+  return rulesNext() ? ownClauses(ctx, claim) : ctx;
+}
+var OWN_VERB = /\b(?:shall|must|will|may|can|should|is|are|was|were|has|have|had|does|do)\b|^[a-z]+(?:ed|en)\b/i;
+var AND_PREDICATE = /\s+and\s+(?=(?:shall|must|will|may|can|should|is|are|does|do|has|have)\b)|,?\s+and\s+(?=[a-z]+(?:ed|en)\b)|,\s+(?=[a-z]+(?:ed|en)\b)/gi;
+function predicateClauses(r) {
+  const out = [];
+  for (const c of splitClauses(r)) {
+    let last = 0;
+    for (const m of c.text.matchAll(AND_PREDICATE)) {
+      const i = m.index ?? 0;
+      if (i > last) out.push({ start: c.start + last, end: c.start + i, text: c.text.slice(last, i) });
+      last = i + m[0].length;
+    }
+    out.push({ start: c.start + last, end: c.end, text: c.text.slice(last) });
+  }
+  return out;
+}
+function claimClause(ctx, claim) {
+  const parts = ctx.text.split(/\s+and\s+(?=(?:shall|must|will|may|can|should)\b)/i);
+  if (parts.length < 2) return ctx.text;
+  const stems = contentStems(claim);
+  const cov = parts.map((p) => coverage(stems, p));
+  const best = cov.indexOf(Math.max(...cov));
+  return cov[best] >= 0.34 ? parts[best] : ctx.text;
+}
+function ownClauses(ctx, claim) {
+  const clauses = predicateClauses({ start: ctx.start, end: ctx.end, text: ctx.text });
+  if (clauses.length < 2) return ctx;
+  const stems = contentStems(claim);
+  const cov = clauses.map((c) => coverage(stems, c.text));
+  const best = cov.indexOf(Math.max(...cov));
+  if (cov[best] < 0.34) return ctx;
+  const about = (i) => cov[i] >= 0.34 || !OWN_VERB.test(clauses[i].text) || /^(?:if|when|unless|provided|only|except|excluding|however|but)\b/i.test(clauses[i].text) || EXPLICIT_LIMIT.test(clauses[i].text) || /\b(?:excluded|not\s+included|not\s+eligible|ineligible|does\s+not\s+apply|do\s+not\s+apply)\b/i.test(clauses[i].text);
+  let last = best;
+  while (last + 1 < clauses.length && about(last + 1)) last++;
+  if (last === clauses.length - 1) return ctx;
+  const end = clauses[last].end;
+  return { source_id: ctx.source_id, start: ctx.start, end, text: ctx.text.slice(0, end - ctx.start) };
+}
+var OBLIGATION = /\b(?:must|shall|should|needs?\s+to|has\s+to|have\s+to|(?:is|are)\s+required\s+to|required)\b/i;
+var CONDITION_START = /^(?:if|when|whenever|unless|provided|only|except|excluding|however|but|as\s+long\s+as|so\s+long\s+as|subject\s+to|before|after|until|once|within)\b/i;
+var SHARED_LEAD = /^((?:to|in\s+order\s+to|for)\b[^,;]{1,60}),\s*/i;
+function siblingRequirements(ctx, claim) {
+  const clauses = predicateClauses({ start: 0, end: ctx.length, text: ctx });
+  if (clauses.length < 2) return [];
+  const stems = contentStems(claim);
+  const cov = clauses.map((c) => coverage(stems, c.text));
+  const best = cov.indexOf(Math.max(...cov));
+  if (cov[best] < 0.34 || !OBLIGATION.test(clauses[best].text)) return [];
+  const out = [];
+  clauses.forEach((c, i) => {
+    if (i === best || cov[i] >= 0.34) return;
+    const body = c.text.replace(SHARED_LEAD, "").trim();
+    if (!body || !OBLIGATION.test(body) || CONDITION_START.test(body) || EXPLICIT_LIMIT.test(body)) return;
+    out.push(body);
+  });
+  return out;
+}
+var withoutTexts = (text, parts) => parts.reduce((t, p) => t.split(p).join(" "), text);
+function selectContexts(located, claim) {
+  const stems = contentStems(claim);
+  const claimValues = extractQuantities(claim).filter((q) => q.dimension !== "plain");
+  const rank = (role) => role === "supports" ? 0 : role === "qualifies" ? 1 : 2;
+  const pool3 = located.filter((l) => l.span.role !== "conflicts" || coverage(stems, l.span.quote) >= 0.5);
+  const scored = pool3.map((l, i) => {
+    const ctx = narrowedContext(l.source, l.span, claim);
+    const req = rulesNext() ? requirementAt(l.source.text, ctx.start) : null;
+    const cov = coverage(stems, ctx.text);
+    const matched = extractQuantities(ctx.text).filter((q) => claimValues.some((cq) => compareQuantities(cq, q) === "equal")).length;
+    return { l, i, ctx, cov, matched, req };
+  });
+  scored.sort((a, b) => b.cov - a.cov || b.matched - a.matched || rank(a.l.span.role) - rank(b.l.span.role) || a.i - b.i);
+  const best = scored[0];
+  const seen = /* @__PURE__ */ new Set();
+  const secondary = [];
+  const secondaryAt = [];
+  for (const s of scored) {
+    const key = `${s.ctx.source_id}:${s.ctx.start}`;
+    if (s === best || seen.has(key) || key === `${best.ctx.source_id}:${best.ctx.start}`) continue;
+    seen.add(key);
+    secondary.push(s.ctx.text);
+    secondaryAt.push({ text: s.ctx.text, source_id: s.ctx.source_id, req: s.req, primaryReq: best.req });
+  }
+  return {
+    primary: { text: best ? best.ctx.text : "", first: best ? { source_id: best.ctx.source_id, start: best.ctx.start, end: best.ctx.end } : null },
+    secondary,
+    secondaryAt,
+    quotes: located.map((l) => l.span.quote).join("\n")
+  };
+}
+var REFERS_BACK = /^\s*(?:this|these|that|those|the\s+above|such|it|they|however|but|except|exceptions?|excluding|note|unless|only)\b/i;
+var EXPLICIT_LIMIT = /\b(?:only|except|excluding|excludes?|excluded|unless|limited\s+to|restricted\s+to|(?:does|do)\s+not\s+apply|not\s+applicable|not\s+eligible|ineligible|provided\s+that|subject\s+to)\b/i;
+function limitsPrimary(claim, secondary, primary) {
+  if (REFERS_BACK.test(secondary.text)) return true;
+  const sameRequirement = !secondary.req || !secondary.primaryReq || secondary.req === secondary.primaryReq;
+  if (!primary || secondary.source_id === primary.source_id && sameRequirement) return coverage(contentStems(claim), contentStems(secondary.text)) >= 0.5;
+  return EXPLICIT_LIMIT.test(secondary.text) && coverage(contentStems(secondary.text), contentStems(claim)) > 0;
+}
+function secondaryDropped(claim, secondary) {
+  const claimHasDuration = extractQuantities(claim).some((q) => q.dimension === "duration_fixed" || q.dimension === "duration_calendar" || q.dimension === "business_days") || extractDates(claim).length > 0;
+  const out = [];
+  for (const ctx of secondary) {
+    for (const row2 of compareQualifiers(claim, ctx).dropped) {
+      if (!row2.source_text) continue;
+      const hasValue = extractQuantities(row2.source_text).some((q) => q.dimension !== "plain") || extractDates(row2.source_text).length > 0;
+      if (!hasValue || !claimHasDuration) out.push({ ...row2, note: `${row2.note} (in another cited sentence)` });
+    }
+  }
+  return out;
+}
+function contextsText(located, claim) {
   const parts = [];
   let first = null;
   const seen = /* @__PURE__ */ new Set();
   for (const l of located) {
-    const ctx = contextOf(l.source, l.span);
+    const ctx = narrowedContext(l.source, l.span, claim);
     const key = `${ctx.source_id}:${ctx.start}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -2680,9 +3989,30 @@ function base(verdict, reason, rule, score, extra = {}) {
     ...extra
   };
 }
+function optionListHolds(claim, context) {
+  const cq = extractQuantities(claim);
+  if (!cq.length) return false;
+  const sq = extractQuantities(context);
+  for (const c of cq) {
+    const hit = sq.find((s) => compareQuantities(c, s) === "equal");
+    if (!hit) return false;
+    const peers = sq.filter((s) => s !== hit && compareQuantities(c, s) === "conflict");
+    if (!peers.length) return false;
+    const lo = Math.min(hit.start, ...peers.map((p) => p.start));
+    const hi = Math.max(hit.end, ...peers.map((p) => p.end));
+    const between = context.slice(lo, hi);
+    if (hi - lo > 160 || /[.;!?]\s|\n/.test(between)) return false;
+    if (!/,|\bor\b|\//.test(between)) return false;
+    if (/\bdefault(?:s|ed)?\b/i.test(claim)) {
+      const near2 = (q) => /^\s*(?:[A-Za-z%°]{1,6}\s*)?[(,–—-]?\s*(?:the\s+|is\s+the\s+)?default\b/i.test(context.slice(q.end, q.end + 24)) || /\bdefaults?(?:\s+(?:is|of|to|value))?\s*[:=]?\s*$/i.test(context.slice(Math.max(0, q.start - 22), q.start));
+      if (!near2(hit) || peers.some(near2)) return false;
+    }
+  }
+  return true;
+}
 function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRaw, sources)) {
-  const claim = stripMarkers(claimRaw);
   const { located, discarded } = locateEvidence(adj, sources);
+  const claim = readOwnDocumentNumbers(stripMarkers2(claimRaw), [...new Set(located.map((l) => l.source))].flatMap((s) => ownDocumentNumbers(s)));
   const checks = [];
   if (facts.arithmetic) checks.push(facts.arithmetic);
   if (discarded) checks.push({ kind: "span_match", result: "fail", detail: `${discarded} model-proposed quote(s) not found in the source and discarded` });
@@ -2696,8 +4026,24 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
       return escalateOr("model cited support that is not in the source", base("unsupported", "no_supporting_span", "R-SUPPORT-QUOTE-UNVERIFIED", 0.7 - penalty, { checks, discarded_quotes: discarded }));
     }
     const conflicts = located.filter((l) => l.span.role === "conflicts");
-    const { text: ctx, first } = contextsText(supports);
-    const cmp = compareQualifiers(claim, ctx, proposed);
+    const chosen = selectContexts(located, claim);
+    const ctx = chosen.primary.text;
+    const first = chosen.primary.first;
+    const wideScope = rulesNext() ? [ctx, ...chosen.secondaryAt.filter((x) => limitsPrimary(claim, x, first)).map((x) => x.text)].join("\n") : chosen.quotes;
+    const siblings = siblingRequirements(ctx, claim);
+    const ownCtx = withoutTexts(ctx, siblings);
+    const proposalScope = withoutTexts(wideScope, siblings);
+    const cmp = compareQualifiers(claim, ownCtx, proposed.filter((q) => !siblings.some((x) => x.includes(q.text)) || ownCtx.includes(q.text)), proposalScope);
+    const extra = rulesNext() ? secondaryDropped(claim, chosen.secondaryAt.filter((x) => limitsPrimary(claim, x, chosen.primary.first)).map((x) => x.text)) : secondaryDropped(claim, chosen.secondary);
+    if (extra.length) {
+      cmp.rows.push(...extra);
+      cmp.dropped.push(...extra);
+    }
+    for (const lk of lookalikeCodes(claim, supports.map((l) => contextOf(l.source, l.span).text).join("\n"))) {
+      const row2 = { type: "quantity", claim_text: lk.claim, source_text: lk.source, status: "contradicted", material: true, note: "different part, model or document number", proposed_by: "code" };
+      cmp.rows.push(row2);
+      cmp.contradicted.push(row2);
+    }
     const spans = [...supports, ...conflicts].map((l) => l.span);
     checks.push({ kind: "span_match", result: "pass", detail: `${supports.length} supporting quote(s) located in source` });
     if (facts.templateConflicts.length && !facts.templateSupports.length && !facts.whole) {
@@ -2713,18 +4059,55 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
         discarded_quotes: discarded
       });
     }
+    if (rulesNext()) {
+      const changed = changedFromTo(claim, located);
+      if (changed) {
+        checks.push({ kind: "recency", result: "fail", detail: `the sources record the value as changed from ${changed.old} to ${changed.current}; the claim states the old value` });
+        return { ...base("contradicted", "superseded", "R-CHANGED-FROM-TO", 0.84 - penalty), spans: spans.map((sp) => ({ ...sp, role: "conflicts" })), context: first, qualifiers: cmp.rows, checks, discarded_quotes: discarded };
+      }
+    }
     return finishSupport(claim, sources, adj, cmp, spans, first, checks, discarded, tier, penalty, located);
   }
   if (adj.verdict === "contradicted") {
     const conflicts = located.filter((l) => l.span.role === "conflicts" || l.span.role === "supports");
+    const valueSupport = valueVerbatimSupport(claim, sources);
+    if (valueSupport) {
+      const overlaps3 = (l) => l.source.id === valueSupport.source.id && l.span.start < valueSupport.end && l.span.end > valueSupport.start;
+      const rival = conflicts.filter((l) => !overlaps3(l));
+      if (!rival.length) {
+        checks.push({
+          kind: "span_match",
+          result: "pass",
+          detail: conflicts.length ? `the claim's values are stated in ${valueSupport.source.id}, in the passage the contradiction quotes; a contradiction quoting the claim's own passage does not outrank it` : `the claim's values are stated in ${valueSupport.source.id} word for word; the contradiction quotes no passage in the sources, so it does not outrank them`
+        });
+        return supportFromPassage(claim, sources, adj, valueSupport, proposed, facts, checks, discarded, tier, penalty, "R-VALUE-VERBATIM-OVER-UNVERIFIED-CONTRADICTION");
+      }
+      const rivalSpans = rival.map((l) => ({ ...l.span, role: "conflicts" }));
+      checks.push({ kind: "span_match", result: "fail", detail: `the claim's values are stated in ${valueSupport.source.id}, and ${rival.length === 1 ? "another passage states otherwise" : "other passages state otherwise"}: both are quoted, and a reader decides which governs` });
+      return {
+        ...base("unverifiable", "conflicting_sources", "R-VALUE-VERBATIM-RIVAL-PASSAGE", 0.7 - penalty),
+        spans: [asSpan(valueSupport.source, valueSupport.start, valueSupport.end, "supports"), ...rivalSpans].slice(0, 3),
+        context: { source_id: valueSupport.source.id, start: valueSupport.start, end: valueSupport.end },
+        qualifiers: compareQualifiers(claim, contextsText(rival, claim).text, proposed).rows,
+        checks,
+        discarded_quotes: discarded
+      };
+    }
     if (!conflicts.length) {
       return escalateOr("model cited a contradiction that is not in the source", base("unsupported", "unverified_contradiction", "R-CONTRADICTION-QUOTE-UNVERIFIED", 0.68 - penalty, { checks, discarded_quotes: discarded }));
     }
     const spans = conflicts.map((l) => ({ ...l.span, role: "conflicts" }));
-    const { text: ctx, first } = contextsText(conflicts);
+    const { text: ctx, first } = contextsText(conflicts, claim);
     const cmp = compareQualifiers(claim, ctx, proposed);
     const valueConflict = cmp.contradicted.find((r) => isValueRow(r));
     const template = facts.templateConflicts[0];
+    if (rulesNext()) {
+      const changed = changedFromTo(claim, located);
+      if (changed) {
+        checks.push({ kind: "recency", result: "fail", detail: `the sources record the value as changed from ${changed.old} to ${changed.current}; the claim states the old value` });
+        return { ...base("contradicted", "superseded", "R-CHANGED-FROM-TO", 0.86 - penalty), spans, context: first, qualifiers: cmp.rows, checks, discarded_quotes: discarded };
+      }
+    }
     if (adj.conflict_type === "superseded" || conflicts.length && located.some((l) => l.span.role === "supports")) {
       const involved = [...new Set(located.map((l) => l.source))];
       if (involved.length >= 2) {
@@ -2754,6 +4137,12 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
       };
     }
     const valuesAllMatch = cmp.unmatchedValues === 0 && cmp.matchedValues > 0 && !cmp.dropped.length && !cmp.ambiguous.length;
+    if (rulesNext() && cmp.unmatchedValues === 0 && cmp.matchedValues > 0 && optionListHolds(claim, ctx)) {
+      const supports = conflicts.map((l) => ({ ...l, span: { ...l.span, role: "supports" } }));
+      checks.push({ kind: "number", result: "pass", detail: "the passage lists the claim's value among alternatives; another listed option is not a contradiction" });
+      const scmp = compareQualifiers(claim, ctx, proposed);
+      return finishSupport(claim, sources, adj, scmp, supports.map((l) => l.span), first, checks, discarded, tier, penalty, supports);
+    }
     if (valuesAllMatch && !strong) {
       return { ...base("contradicted", "condition_mismatch", "R-MODEL-CONTRADICTED", 0.7 - penalty), spans, context: first, qualifiers: cmp.rows, checks, discarded_quotes: discarded, escalate: "code finds the cited span consistent with the claim" };
     }
@@ -2767,12 +4156,19 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
     if (adj.unverifiable_reason === "conflicting_sources") {
       const bySource = new Set(located.map((l) => l.source.id));
       if (bySource.size >= 2) {
+        if (passagesAgree(located)) {
+          const supports = located.map((l) => ({ ...l, span: { ...l.span, role: "supports" } }));
+          const { text: ctx, first } = contextsText(supports, claim);
+          const cmp = compareQualifiers(claim, ctx, proposed);
+          checks.push({ kind: "qualifiers", result: "pass", detail: `the ${bySource.size} passages the model called conflicting state no differing value, date or polarity: treated as agreement` });
+          return finishSupport(claim, sources, adj, cmp, supports.map((l) => l.span), first, checks, discarded, tier, penalty + 0.1, supports);
+        }
         const involved = sources.filter((s) => bySource.has(s.id));
         const gov = governingSource(involved.map(sourceRecency));
         checks.push(gov.check);
         if (gov.source_id) {
           const governing = located.filter((l) => l.source.id === gov.source_id);
-          const { text: ctx, first } = contextsText(governing);
+          const { text: ctx, first } = contextsText(governing, claim);
           const cmp = compareQualifiers(claim, ctx, proposed);
           const conflictRow = cmp.contradicted.find((r) => isValueRow(r));
           if (conflictRow) {
@@ -2787,8 +4183,20 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
     return escalateOr("model could not decide", base("unverifiable", "model_abstained", "R-MODEL-ABSTAINED", 0.6 - penalty, { checks, discarded_quotes: discarded }));
   }
   const qualifying = located.filter((l) => l.span.role !== "conflicts");
+  if (!qualifying.length) {
+    const valueSupport = valueVerbatimSupport(claim, sources);
+    if (valueSupport) {
+      checks.push({ kind: "span_match", result: "pass", detail: `the claim's values are stated in ${valueSupport.source.id} word for word; the model quotes no passage in the sources for saying they are not there` });
+      return supportFromPassage(claim, sources, adj, valueSupport, proposed, facts, checks, discarded, tier, penalty, "R-VALUE-VERBATIM-OVER-UNQUOTED-ABSENCE");
+    }
+  }
   if (qualifying.length) {
-    const { text: ctx, first } = contextsText(qualifying);
+    let { text: ctx, first } = contextsText(qualifying, claim);
+    if (rulesNext() && qualifying.length > 1) {
+      const chosen = selectContexts(qualifying, claim);
+      first = chosen.primary.first;
+      ctx = [chosen.primary.text, ...chosen.secondaryAt.filter((x) => limitsPrimary(claim, x, chosen.primary.first)).map((x) => x.text)].join("\n");
+    }
     const cmp = compareQualifiers(claim, ctx, proposed);
     if (cmp.dropped.length && cmp.unmatchedValues === 0) {
       return { ...base("unsupported", "qualifier_loss", "R-MODEL-QUALIFIER-LOSS", 0.84 - penalty - matchPenalty(qualifying.map((q) => q.span))), spans: qualifying.map((l) => l.span), context: first, qualifiers: cmp.rows, checks: [...checks, { kind: "qualifiers", result: "fail", detail: `dropped: ${cmp.dropped.map((d) => d.source_text).join("; ")}` }], discarded_quotes: discarded };
@@ -2797,17 +4205,146 @@ function decideWithModel(claimRaw, sources, adj, tier, facts = codeFacts(claimRa
   if (!strong && (facts.templateSupports.length || facts.bestCoverage >= 0.85)) {
     return { ...base("unsupported", "no_supporting_span", "R-MODEL-UNSUPPORTED", 0.6 - penalty), checks, discarded_quotes: discarded, escalate: "a passage closely matches the claim" };
   }
+  const cited = located.filter((l) => l.span.role === "supports" && coverage(contentStems(claim), l.span.quote) >= 0.5);
+  if (cited.length) {
+    return {
+      ...base("unverifiable", "needs_review", "R-MODEL-UNSUPPORTED-QUOTED", Math.min(0.55, 0.8 - penalty)),
+      spans: located.map((l) => l.span),
+      checks: [...checks, { kind: "span_match", result: "inconclusive", detail: "the model called this not in the sources, but the passage it cites states most of it: a person should confirm" }],
+      discarded_quotes: discarded
+    };
+  }
   return { ...base("unsupported", "no_supporting_span", "R-MODEL-UNSUPPORTED", 0.8 - penalty), spans: located.map((l) => l.span), checks, discarded_quotes: discarded };
+}
+function passagesAgree(located) {
+  for (let i = 0; i < located.length; i++) {
+    for (let j = i + 1; j < located.length; j++) {
+      const a = located[i].span.quote;
+      const b = located[j].span.quote;
+      const cmp = compareQualifiers(a, b);
+      if (cmp.contradicted.some((r) => isValueRow(r) || r.type === "quantity" || r.type === "date")) return false;
+      const shared = coverage(contentStems(a), contentStems(b)) >= 0.5 || coverage(contentStems(b), contentStems(a)) >= 0.5;
+      if (shared && polarityCount(a) % 2 !== polarityCount(b) % 2) return false;
+    }
+  }
+  return true;
+}
+var RELATION_PAIRS = [
+  [/\bbefore\b/i, /\bafter\b/i],
+  [/\b(?:earlier|earliest)\b/i, /\b(?:later|latest)\b/i],
+  [/\bless\b|\bfewer\b|\bbelow\b|\bunder\b|\bminimum\b|\bat least\b/i, /\bmore\b|\babove\b|\bover\b|\bexceed\w*|\bmaximum\b|\bat most\b/i],
+  [/\b(?:start|starts|begin|begins|opens?)\b/i, /\b(?:end|ends|close|closes|expires?)\b/i],
+  [/\bno\s+(?:earlier|sooner)\s+than\b|\bnot\s+(?:earlier|sooner)\s+than\b|\bat\s+least\b|\bminimum\b/i, /\bwithin\b|\bno\s+later\s+than\b|\bnot\s+later\s+than\b|\bat\s+most\b|\bup\s+to\b/i]
+];
+function rivalPassage(claim, sources, support) {
+  const cDates = extractDates(claim);
+  const cq = extractQuantities(claim, cDates).filter((q) => q.bound !== "range_high");
+  if (cq.length + cDates.length !== 1) return null;
+  let bare = claim;
+  for (const v of [...cq, ...cDates].sort((a, b) => b.start - a.start)) bare = bare.slice(0, v.start) + " " + bare.slice(v.end);
+  const stems = contentStems(bare);
+  if (stems.length < 3) return null;
+  for (const src of sources) {
+    for (const r of splitSentences(src.text)) {
+      if (support.some((sp) => sp.source_id === src.id && sp.start < r.end && r.start < sp.end)) continue;
+      if (coverage(stems, r.text) < 0.8) continue;
+      if (coverage(contentStems(r.text.replace(/\d[\d,.]*/g, " ")), stems) < 0.6) continue;
+      if (RELATION_PAIRS.some(([a, b]) => a.test(bare) && b.test(r.text) && !a.test(r.text) || b.test(bare) && a.test(r.text) && !b.test(r.text))) continue;
+      const sDates = extractDates(r.text);
+      if (cq.length) {
+        const sameBound = (a, b) => a === b || a === "exact" || b === "exact" || a.startsWith("range") || b.startsWith("range");
+        const sq = extractQuantities(r.text, sDates).filter((q) => compareQuantities(cq[0], q) !== "incomparable" && sameBound(cq[0].bound, q.bound));
+        if (sq.length && !sq.some((q) => compareQuantities(cq[0], q) === "equal")) return { source: src, start: r.start, end: r.end, value: sq[0].raw, claimValue: cq[0].raw };
+      } else {
+        const same = sDates.filter((d) => compareDates(cDates[0], d) !== "claim_more_precise");
+        if (same.length && !same.some((d) => ["equal", "claim_less_precise"].includes(compareDates(cDates[0], d)))) return { source: src, start: r.start, end: r.end, value: same[0].raw, claimValue: cDates[0].raw };
+      }
+    }
+  }
+  return null;
+}
+var CHANGED_FROM_TO = /\b(?:raised|increased|reduced|decreased|lowered|changed|tightened|relaxed|extended|shortened|moved|updated|cut|bumped|revised|amended)\s+(?:[\w'-]+\s+){0,3}?from\s+(\S+(?:\s+\S+){0,2}?)\s+to\s+(\S+(?:\s+[^\s,.;)]+){0,2})/gi;
+function changedFromTo(claim, located) {
+  const cq = extractQuantities(claim);
+  if (!cq.length) return null;
+  let bare = claim;
+  for (const v of [...cq].sort((a, b) => b.start - a.start)) bare = bare.slice(0, v.start) + " " + bare.slice(v.end);
+  const stems = contentStems(bare);
+  const reqOf = (x) => sourceLocator(x.source).req ?? requirementAt(x.source.text, x.span.start);
+  for (const l of located) {
+    const ctx = contextOf(l.source, l.span).text;
+    if (!CHANGED_FROM_TO.test(ctx)) continue;
+    CHANGED_FROM_TO.lastIndex = 0;
+    const others = located.filter((x) => x !== l);
+    const primary = others.sort((a, b) => coverage(stems, contextOf(b.source, b.span).text) - coverage(stems, contextOf(a.source, a.span).text))[0];
+    const named2 = requirementIds(ctx);
+    const primaryReq = primary ? reqOf(primary) : null;
+    const about = named2.length && primaryReq ? named2.includes(primaryReq) : coverage(stems, ctx) >= 0.5;
+    if (!about) continue;
+    for (const m of ctx.matchAll(CHANGED_FROM_TO)) {
+      const from = extractQuantities(m[1]);
+      const to = extractQuantities(m[2]);
+      const unit = to.length && to[0].dimension !== "plain" ? to[0].raw.replace(/^[\s\d.,$€£−-]+/, "") : "";
+      const fromUnit = from.length && from[0].dimension === "plain" && unit ? extractQuantities(`${from[0].raw} ${unit}`) : from;
+      if (!fromUnit.length || !to.length) continue;
+      if (cq.some((c) => compareQuantities(c, fromUnit[0]) === "equal") && !cq.some((c) => compareQuantities(c, to[0]) === "equal")) return { span: l, old: m[1], current: m[2] };
+    }
+  }
+  return null;
+}
+var ABSENCE_HEADING = /\b(?:out\s+of\s+scope|not\s+in\s+scope|outside\s+(?:the\s+)?scope|non-?goals?|not\s+supported|unsupported|exclusions?|excluded|limitations?|not\s+included|will\s+not|won't|deferred|future\s+(?:work|releases?))\b/i;
+function absenceHeading(source, at) {
+  if (source.title && ABSENCE_HEADING.test(source.title)) return true;
+  const before = source.text.slice(Math.max(0, at - 2e3), at);
+  const lines = before.split("\n").slice(0, -1).reverse();
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) continue;
+    const heading = /^#{1,6}\s/.test(t) || /:\s*$/.test(t) || t.split(/\s+/).length <= 8 && !/[.!?;,]$/.test(t) && !/^[-*•+]|^\d+[.)]\s|^\|/.test(t);
+    if (heading) return ABSENCE_HEADING.test(t);
+  }
+  return false;
+}
+function supportFromPassage(claim, sources, adj, support, proposed, facts, checks, discarded, tier, penalty, ruleId) {
+  const span = asSpan(support.source, support.start, support.end, "supports");
+  const located = [{ source: support.source, span }];
+  const ctx = contextOf(support.source, support);
+  const cmp = compareQualifiers(claim, ctx.text, proposed);
+  const d = finishSupport(claim, sources, adj, cmp, [span], { source_id: support.source.id, start: ctx.start, end: ctx.end }, checks, discarded, tier, penalty, located);
+  if (support.partial && d.verdict === "supported") {
+    return {
+      ...d,
+      verdict: "unverifiable",
+      failure_reason: "needs_review",
+      rule_id: `${ruleId}:PARTIAL`,
+      resolved_by: "code",
+      checks: [...d.checks, { kind: "span_match", result: "pass", detail: "the passage states part of the claim\u2019s sentence, not all of it; what the claim adds is for a reader to check" }],
+      internal_score: Math.min(d.internal_score, 0.6)
+    };
+  }
+  return { ...d, rule_id: d.verdict === "supported" ? ruleId : `${ruleId}:${d.rule_id}`, resolved_by: "code", internal_score: Math.min(d.internal_score, 0.9) };
 }
 function finishSupport(claim, sources, adj, cmp, spans, first, checks, discarded, tier, penalty, located) {
   const strong = tier === "strong";
   const rows = [...cmp.rows];
   const score = 0.88 - penalty - matchPenalty(spans);
   const claimStemsForPolarity = contentStems(claim);
-  const flipped = located.filter((l) => l.span.role !== "conflicts").find((l) => negationCount(l.span.quote) % 2 !== negationCount(claim) % 2 && coverage(claimStemsForPolarity, contentStems(l.span.quote)) >= 0.8);
-  if (flipped) {
+  const flipped = located.filter((l) => l.span.role !== "conflicts").map((l) => rulesNext() ? claimClause(narrowedContext(l.source, l.span, claim), claim) : narrowedContext(l.source, l.span, claim).text).find((t) => polarityCount(t) % 2 !== polarityCount(claim) % 2 && coverage(claimStemsForPolarity, contentStems(t)) >= 0.8);
+  const flippedNext = flipped && rulesNext() && polarityCount(claim) % 2 === 1 ? located.filter((l) => l.span.role !== "conflicts").every((l) => absenceHeading(l.source, l.span.start)) ? void 0 : flipped : flipped;
+  if (flippedNext) {
     checks.push({ kind: "negation", result: "fail", detail: "the quoted support negates the claim (or the claim negates it); a model cannot confirm support across that" });
     return { ...base("unsupported", "unverified_contradiction", "R-SUPPORT-POLARITY-CONFLICT", score), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
+  }
+  if (rulesNext() && polarityCount(claim) % 2 === 1) {
+    const support = located.filter((l) => l.span.role !== "conflicts");
+    const shows = support.some((l) => {
+      const t = narrowedContext(l.source, l.span, claim).text;
+      return polarityCount(t) > 0 || /\b(?:only|exclusively|solely|free|none)\b/i.test(t) || absenceHeading(l.source, l.span.start);
+    });
+    if (!shows) {
+      checks.push({ kind: "negation", result: "inconclusive", detail: "the claim says something is absent, but the cited passage does not state the absence and no heading scopes it out" });
+      return { ...base("unverifiable", "needs_review", "R-NEGATION-EVIDENCE-MISSING", Math.min(score, 0.6)), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
+    }
   }
   const supportText = located.filter((l) => l.span.role !== "conflicts").map((l) => contextOf(l.source, l.span).text).join("\n");
   const relevance = coverage(contentStems(claim), contentStems(supportText));
@@ -2818,6 +4355,32 @@ function finishSupport(claim, sources, adj, cmp, spans, first, checks, discarded
   if (cmp.dropped.length) {
     checks.push({ kind: "qualifiers", result: "fail", detail: `dropped: ${cmp.dropped.map((d) => d.source_text).join("; ")}` });
     return { ...base("unsupported", "qualifier_loss", "R-QUALIFIER-LOSS", score - 0.02), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
+  }
+  const supportSpans = located.filter((l) => l.span.role !== "conflicts");
+  if (supportSpans.length) {
+    const narrowing = supportSpans.map((l) => ({ l, missing: narrowingWords(claim, spanSentences(l.source, l.span)) })).find((x) => x.missing);
+    if (narrowing?.missing) {
+      checks.push({ kind: "qualifiers", result: "fail", detail: `the cited passage in ${narrowing.l.source.id} says what the claim does not (${narrowing.missing.slice(0, 6).join(", ")}): it is about a narrower case than the claim` });
+      return { ...base("unsupported", "qualifier_loss", "R-SUPPORT-SCOPE-NARROWED", score - 0.02), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
+    }
+    const cited = droppedConditionIn(claim, sources);
+    const dropped = cited && supportSpans.some((l) => l.source.id === cited.source.id && l.span.start < cited.end && l.span.end > cited.start) ? cited : null;
+    if (dropped) {
+      checks.push({ kind: "qualifiers", result: "fail", detail: `dropped: ${dropped.clause}` });
+      return {
+        ...base("unsupported", "qualifier_loss", "R-SUPPORT-DROPPED-CONDITION", score - 0.02),
+        spans,
+        context: first,
+        qualifiers: [...rows, { type: "condition", status: "dropped", claim_text: null, source_text: dropped.clause, material: true, proposed_by: "code", note: "the passage states this condition and the claim does not" }],
+        checks,
+        discarded_quotes: discarded
+      };
+    }
+    const stale = supportSpans.find((l) => supersededRisk(claim, sources, l.source));
+    if (stale) {
+      checks.push({ kind: "span_match", result: "inconclusive", detail: `a newer passage elsewhere covers this claim; whether it replaces the one cited in ${stale.source.id} is for a reader` });
+      return { ...base("unverifiable", "needs_review", "R-SUPPORT-SUPERSEDED-RISK", Math.min(score, 0.6)), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
+    }
   }
   const evidenceText = located.map((l) => contextOf(l.source, l.span).text).join("\n");
   const arith = adj.arithmetic ? recomputeArithmetic(adj.arithmetic, evidenceText, claim) : null;
@@ -2882,6 +4445,20 @@ function finishSupport(claim, sources, adj, cmp, spans, first, checks, discarded
   for (const r of softAmbiguous) {
     r.status = "preserved";
     r.note = `${r.note}; judged preserved by the strong-tier model (code could not decide)`;
+  }
+  if (rulesNext()) {
+    const rival = rivalPassage(claim, sources, spans);
+    if (rival) {
+      checks.push({ kind: "number", result: "fail", detail: `another passage states ${rival.value} where the claim and its cited support state ${rival.claimValue}` });
+      return {
+        ...base("unverifiable", "conflicting_sources", "R-RIVAL-PASSAGE", Math.min(score, 0.7)),
+        spans: [...spans, asSpan(rival.source, rival.start, rival.end, "conflicts")],
+        context: first,
+        qualifiers: rows,
+        checks,
+        discarded_quotes: discarded
+      };
+    }
   }
   checks.push({ kind: "qualifiers", result: "pass", detail: "no material qualifier dropped or contradicted" });
   return {
@@ -2968,11 +4545,34 @@ function decideRelease(input2) {
   };
 }
 
+// ../verify-core/src/presentation.ts
+var sourceName = (sources, id) => sources.find((s) => s.id === id)?.title?.trim() || id;
+var clip = (q, n = 160) => {
+  const t = q.replace(/\s+/g, " ").trim();
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}\u2026` : t;
+};
+function conflictingSourcesLine(c, sources) {
+  const picks = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const sp of c.provenance.spans) {
+    const k = `${sp.source_id}\0${sp.quote}`;
+    if (seen.has(k) || !sp.quote.trim()) continue;
+    seen.add(k);
+    picks.push(sp);
+  }
+  const a = picks[0];
+  if (!a) return "conflicting sources: the passages could not be located";
+  const b = picks.find((p) => p.source_id !== a.source_id) ?? picks[1];
+  const one = (sp) => `\u201C${clip(sp.quote)}\u201D (${sourceName(sources, sp.source_id)})`;
+  return b ? `conflicting sources: ${one(a)} and ${one(b)}` : `conflicting sources: ${one(a)}; the other passage could not be located`;
+}
+
 // ../verify-core/src/ledger.ts
 var GENESIS = "GENESIS";
 function entryHash(prevHash, payloadHashHex, seq, requestId) {
   return sha256Hex(`${prevHash ?? GENESIS}|${payloadHashHex}|${seq}|${requestId}`);
 }
+var LEDGER_DOMAIN_V2 = Object.freeze({ payload: "xyntherium/ledger/payload/v2\n", entry: "xyntherium/ledger/entry/v2\n" });
 
 // ../verify-core/src/calibration.ts
 var SCORE_BIN_EDGES = [0, 0.6, 0.7, 0.8, 0.9, 0.95];
@@ -3064,6 +4664,8 @@ function claimFreshness(c, sources) {
 }
 
 // ../verify-core/src/engine.ts
+var DEFAULT_RULES_VARIANT = "live";
+var DEFAULT_RULES_VERSION = DEFAULT_RULES_VARIANT === "next" ? RULES_VERSION_NEXT : RULES_VERSION_PREVIOUS;
 var DEFAULT_ESTIMATES = { extract: 0.2, fast: 0.15, strong: 1.6, deliberate: 12 };
 function mergeCost(lines) {
   const by = /* @__PURE__ */ new Map();
@@ -3107,6 +4709,10 @@ async function runEngine(input2, opts = {}) {
     rejected: 0,
     splits: 0,
     coverage_added: 0,
+    tokens_dropped: 0,
+    token_claims_spliced: 0,
+    token_claims_added: 0,
+    tokens_unchecked: 0,
     resolved_by: { code: 0, model: 0, deliberation: 0 },
     escalations: 0,
     deliberations: 0,
@@ -3114,6 +4720,8 @@ async function runEngine(input2, opts = {}) {
     model_calls: 0,
     failures: {}
   };
+  const variant = opts.variant ?? DEFAULT_RULES_VARIANT;
+  const R = (fn) => withRulesProfile(variant, fn);
   const fail = (k) => telemetry.failures[k] = (telemetry.failures[k] ?? 0) + 1;
   const charge = (lines) => {
     for (const l of lines) {
@@ -3153,25 +4761,186 @@ async function runEngine(input2, opts = {}) {
       }
     }
   }
-  const s2 = stage2(answer, candidates ?? fallbackCandidates(answer), origin, opts.maxClaims ?? 60);
-  const net = coverageNet(answer, s2.accepted);
-  const accepted = [...s2.accepted, ...net].slice(0, opts.maxClaims ?? 60);
-  if (s2.accepted.length + net.length > accepted.length) partialReasons.add(`answer has more than ${opts.maxClaims ?? 60} claims; the rest were not checked`);
+  const s2 = R(() => stage2(answer, candidates ?? fallbackCandidates(answer), origin, opts.maxClaims ?? 60));
+  const net = R(() => coverageNet(answer, s2.accepted));
+  const sourceLabels = {
+    requirements: sources.flatMap((s) => requirementIds(`${s.id} ${s.title ?? ""}
+${s.text}`)),
+    sections: sources.map((s) => sourceLocator(s).section).filter((x) => !!x),
+    documents: sources.flatMap((s) => ownDocumentNumbers(s))
+  };
+  const tokens = R(() => tokenNet(answer, [...s2.accepted, ...net], sourceLabels));
+  const units = R(() => answerUnits(answer, tokens.claims));
+  const accepted = units.slice(0, opts.maxClaims ?? 60);
+  if (units.length > accepted.length) partialReasons.add(`answer has more than ${opts.maxClaims ?? 60} claims; the rest were not checked`);
+  const unchecked = R(() => uncoveredTokens(answer, accepted, sourceLabels));
+  if (unchecked.length) {
+    const named2 = [...new Set(unchecked.map((t) => `\u201C${t.text}\u201D`))];
+    partialReasons.add(`the check did not cover ${named2.slice(0, 5).join(", ")}${named2.length > 5 ? ` and ${named2.length - 5} more` : ""}: no claim states ${named2.length === 1 ? "it" : "them"}`);
+  }
   telemetry.claims = accepted.length;
   telemetry.rejected = s2.rejected.length;
   telemetry.splits = s2.splits;
   telemetry.coverage_added = net.length;
-  const decideClaim = async (claim) => {
-    const facts = codeFacts(claim.text, sources);
-    const byCode = sources.length ? decideByCode(claim.text, sources, facts) : null;
+  telemetry.tokens_dropped = tokens.dropped.length;
+  telemetry.token_claims_spliced = tokens.spliced;
+  telemetry.token_claims_added = tokens.added;
+  telemetry.tokens_unchecked = unchecked.length;
+  const next = variant === "next";
+  const knownReqs = new Set(next ? sources.flatMap((s) => requirementIds(`${s.id} ${s.title ?? ""}
+${s.text}`)) : []);
+  const knownSections = next ? sources.map((s) => sourceLocator(s).section).filter((x) => !!x) : [];
+  const anchorsOf = (...texts) => {
+    const reqs = /* @__PURE__ */ new Set();
+    const sections = /* @__PURE__ */ new Set();
+    for (const t of texts) {
+      if (!t) continue;
+      const c = citedLocators(t);
+      for (const r of c.reqs) if (knownReqs.has(r)) reqs.add(r);
+      for (const sec of c.sections) if (knownSections.some((k) => k === sec || k.startsWith(`${sec}.`))) sections.add(sec);
+    }
+    return { reqs: [...reqs], sections: [...sections] };
+  };
+  const inAnchors = (anchors, sourceId, start) => {
+    const src = sources.find((s) => s.id === sourceId);
+    if (!src) return false;
+    const loc = sourceLocator(src);
+    const req = loc.req ?? requirementAt(src.text, start);
+    if (req && anchors.reqs.includes(req)) return true;
+    return !!loc.section && anchors.sections.some((a) => loc.section === a || loc.section.startsWith(`${a}.`));
+  };
+  const confirmedSupport = (d) => d.verdict === "supported" && (d.resolved_by === "code" || /(?:^|:)R-MODEL-SUPPORTED-(?:VERIFIED|STRONG-CONFIRMED)$/.test(d.rule_id) || // Fast-mode support where the only points code could not decide are conditions the claim
+  // adds (a narrower claim than its source), never an exclusive "only", a modality, an
+  // entity, a negation or a value.
+  /(?:^|:)R-MODEL-SUPPORTED-FAST-CONFIRMED$/.test(d.rule_id) && d.qualifiers.filter((q) => /judged preserved by the model/.test(q.note)).every((q) => ["condition", "scope", "time_range"].includes(q.type) && q.claim_text !== null && q.source_text === null && !/\b(?:only|exclusively|solely)\b/i.test(q.claim_text)));
+  const supportText = (d) => d.spans.filter((sp) => sp.role === "supports").map((sp) => {
+    const src = sources.find((x) => x.id === sp.source_id);
+    return src ? R(() => clauseContext(src.text, sp.start, sp.end)).text : sp.quote;
+  }).join("\n");
+  const noPassage = (d) => d.resolved_by !== "code" && (d.failure_reason === "no_supporting_span" || d.failure_reason === "model_abstained");
+  const strongTier = () => allowStrong ? "strong" : "fast";
+  const affordable = (tier) => canSpend(tier === "strong" ? est.strong : est.fast) && timeLeft() > (tier === "strong" ? 5e3 : 3e3);
+  const finish = (claimText, res, tier, facts) => {
+    let d = R(() => decideWithModel(claimText, sources, res.adjudication, tier, facts));
+    if (d.escalate) d = tier === "fast" ? finalizeWithoutStrong(d) : d;
+    delete d.escalate;
+    return d;
+  };
+  const excerptsFor = (picks, maxChars = 6e3) => {
+    const out = [];
+    let used = 0;
+    for (const p of picks) {
+      const list = R(() => splitSentences(p.source.text));
+      const i = list.findIndex((r) => r.end > p.start && r.start < p.end);
+      if (i < 0) continue;
+      let end = list[i].end;
+      const following = list[i + 1];
+      if (following && !/\n\s*\n/.test(p.source.text.slice(list[i].end, following.start))) end = following.end;
+      const text = p.source.text.slice(list[i].start, end);
+      if (used + text.length > maxChars) break;
+      used += text.length;
+      const range = { start: list[i].start, end, text };
+      const ex = out.find((e) => e.source_id === p.source.id);
+      if (ex) {
+        if (!ex.ranges.some((r) => r.start < range.end && range.start < r.end)) ex.ranges.push(range);
+      } else out.push({ source_id: p.source.id, title: p.source.title ?? null, retrieved_at: p.source.retrieved_at ?? null, ranges: [range] });
+    }
+    for (const e of out) e.ranges.sort((a, b) => a.start - b.start);
+    return out;
+  };
+  const ENTAILMENT_HINT = `the passage shown shares the claim's figures and key terms and may state the same fact in other words. If it states the claim, quote it with role "supports" and list every qualifier it attaches; if the claim leaves out a condition it attaches, quote that condition with role "qualifies"`;
+  const entailmentStep = async (claimText, d, facts, call) => {
+    if (!noPassage(d)) return d;
+    const cands = R(() => closeCandidates(claimText, sources, 2));
+    if (!cands.length) return d;
+    const tier = strongTier();
+    if (affordable(tier)) {
+      const r = await call(tier, ENTAILMENT_HINT, excerptsFor(cands));
+      if (r.ok) {
+        const e = finish(claimText, r, tier, facts);
+        const supported = supportText(e);
+        const covers = R(() => coverage(contentStems(claimText), contentStems(supported))) >= 0.7;
+        const take = confirmedSupport(e) && covers || e.verdict === "unsupported" && e.failure_reason === "qualifier_loss" && e.spans.length > 0 || e.verdict === "contradicted" && /CODE-CONFIRMED|TEMPLATE/.test(e.rule_id);
+        if (take) {
+          return {
+            ...e,
+            rule_id: `R-ENTAILMENT:${e.rule_id}`,
+            checks: [...e.checks, { kind: "span_match", result: e.verdict === "supported" ? "pass" : "fail", detail: "a source sentence carries the claim's figures and key terms; shown it alone, the model's quote was checked by code" }]
+          };
+        }
+      }
+    }
+    return possibleParaphrase(d, cands[0]);
+  };
+  const possibleParaphrase = (d, c) => ({
+    ...d,
+    verdict: "unverifiable",
+    failure_reason: "possible_paraphrase",
+    rule_id: "R-POSSIBLE-PARAPHRASE",
+    spans: [{ source_id: c.source.id, start: c.start, end: c.end, quote: c.text, match_type: "exact", edit_distance: 0, role: "qualifies", source_hash: c.source.hash }],
+    context: { source_id: c.source.id, start: c.start, end: c.end },
+    checks: [...d.checks, { kind: "span_match", result: "inconclusive", detail: `a source sentence carries the claim's figures and ${Math.round(c.coverage * 100)}% of its key terms, but no model confirmed it states the claim: possibly the same fact in other words` }],
+    internal_score: Math.min(d.internal_score, 0.55)
+  });
+  const anchoredCheck = async (claimText, d, facts, anchors, call) => {
+    if (!anchors.reqs.length && !anchors.sections.length) return d;
+    if (d.verdict === "supported" || d.resolved_by === "code" && d.verdict === "contradicted") return d;
+    const deciding = d.spans.filter((sp) => sp.role !== "conflicts" || d.verdict === "contradicted");
+    if (deciding.length && deciding.some((sp) => inAnchors(anchors, sp.source_id, sp.start))) return d;
+    const picks = R(() => {
+      const stems = contentStems(claimText);
+      const out = [];
+      for (const src of sources) {
+        for (const r2 of splitSentences(src.text)) {
+          if (!inAnchors(anchors, src.id, r2.start)) continue;
+          const cov = coverage(stems, r2.text);
+          if (cov > 0) out.push({ source: src, start: r2.start, end: r2.end, cov });
+        }
+      }
+      return out;
+    });
+    if (!picks.length) return d;
+    picks.sort((a, b) => b.cov - a.cov);
+    const tier = strongTier();
+    if (!affordable(tier)) return d;
+    const r = await call(tier, "the claim names this requirement or section; judge it against these passages", excerptsFor(picks.slice(0, 6)));
+    if (!r.ok) return d;
+    const e = finish(claimText, r, tier, facts);
+    const inside = (x) => x.spans.length > 0 && x.spans.every((sp) => inAnchors(anchors, sp.source_id, sp.start));
+    const tag = (x) => ({
+      ...x,
+      rule_id: `R-ANCHORED:${x.rule_id}`,
+      checks: [...x.checks, { kind: "span_match", result: x.verdict === "supported" ? "pass" : "fail", detail: `decided against ${[...anchors.reqs, ...anchors.sections.map((sct) => `section ${sct}`)].join(", ")}, which the claim names` }]
+    });
+    if (confirmedSupport(e) && inside(e)) return tag(e);
+    if (e.verdict === "unsupported" && e.failure_reason === "qualifier_loss" && inside(e)) return tag(e);
+    if (e.verdict === "contradicted" && /CODE-CONFIRMED|TEMPLATE/.test(e.rule_id) && inside(e)) return tag(e);
+    if (d.failure_reason === "qualifier_loss") {
+      return {
+        ...d,
+        verdict: "unverifiable",
+        failure_reason: "needs_review",
+        rule_id: "R-ANCHOR-ELSEWHERE",
+        checks: [...d.checks, { kind: "qualifiers", result: "inconclusive", detail: `the condition was found outside ${[...anchors.reqs, ...anchors.sections.map((sct) => `section ${sct}`)].join(", ")}, which the claim names; the named passage did not settle the claim` }],
+        internal_score: Math.min(d.internal_score, 0.55)
+      };
+    }
+    return d;
+  };
+  const decideClaim = async (claim, ctx = {}) => {
+    const facts = R(() => codeFacts(claim.text, sources));
+    const byCode = sources.length ? R(() => decideByCode(claim.text, sources, facts)) : null;
     if (byCode) return byCode;
     if (!sources.length) {
       return { ...unresolved("provider_error", facts), verdict: "unsupported", failure_reason: "no_supporting_span", rule_id: "R-NO-SOURCES", internal_score: 0.9 };
     }
     if (!opts.adjudicate) return { ...unresolved("provider_error", facts), failure_reason: "not_adjudicated", rule_id: "R-NOT-ADJUDICATED" };
-    const excerpts = selectExcerpts(claim.text, sources);
-    const call = async (tier2, hint) => {
-      const r = await opts.adjudicate({ claim: claim.text, question, excerpts, sources, tier: tier2, hint, deadlineAt });
+    const sentence2 = ctx.sentence && ctx.sentence.trim() !== claim.text.trim() ? ctx.sentence : null;
+    const anchors = next ? anchorsOf(claim.text, sentence2) : { reqs: [], sections: [] };
+    const hints = next ? { query: [question, sentence2].filter(Boolean).join("\n") || null, anchors: anchorsOf(claim.text, sentence2, question) } : {};
+    const excerpts = R(() => selectExcerpts(claim.text, sources, hints));
+    const call = async (tier2, hint, shown = excerpts) => {
+      const r = await opts.adjudicate({ claim: claim.text, question, excerpts: shown, sources, tier: tier2, hint, deadlineAt });
       charge([r.cost]);
       if (r.ok) {
         models.add(r.model);
@@ -3190,13 +4959,13 @@ async function runEngine(input2, opts = {}) {
       }
       if (!res.ok) return unresolved(timeLeft() < 1e3 ? "deadline" : "provider_error", facts);
     }
-    let decision = decideWithModel(claim.text, sources, res.adjudication, tier, facts);
+    let decision = R(() => decideWithModel(claim.text, sources, res.adjudication, tier, facts));
     if (decision.escalate && tier === "fast") {
       if (allowStrong && canSpend(est.strong) && timeLeft() > 5e3) {
         telemetry.escalations++;
         const strong = await call("strong", decision.escalate);
         if (strong.ok) {
-          decision = decideWithModel(claim.text, sources, strong.adjudication, "strong", facts);
+          decision = R(() => decideWithModel(claim.text, sources, strong.adjudication, "strong", facts));
         } else {
           decision = finalizeWithoutStrong(decision);
         }
@@ -3206,6 +4975,10 @@ async function runEngine(input2, opts = {}) {
       }
     }
     delete decision.escalate;
+    if (next) {
+      decision = await anchoredCheck(claim.text, decision, facts, anchors, call);
+      decision = await entailmentStep(claim.text, decision, facts, call);
+    }
     const wantsPanel = opts.deliberate && (deliberation === "all" || deliberation === "escalation" && (tier === "strong" || decision.internal_score < 0.75 || decision.rule_id.includes("STRONG")));
     if (wantsPanel && canSpend(est.deliberate) && timeLeft() > 2e4) {
       const d = await opts.deliberate({ claim: claim.text, question, excerpts, sources, tier: "strong", hint: null, deadlineAt, base: decision });
@@ -3223,7 +4996,7 @@ async function runEngine(input2, opts = {}) {
     const dropped = d.qualifiers.filter((q) => q.status === "dropped" && q.source_text);
     if (!dropped.length) return d;
     const lower = (t) => normalize(t).toLowerCase().replace(/[.!?]+$/, "").trim();
-    const clause = clauseContext(answer, claim.answer_start, claim.answer_end).text.trim();
+    const clause = R(() => instructionClause(answer, claim.answer_start, claim.answer_end) ?? clauseContext(answer, claim.answer_start, claim.answer_end)).text.trim();
     if (!clause || lower(clause) === lower(claim.text)) return d;
     if (!dropped.every((q) => lower(clause).includes(lower(q.source_text)))) return d;
     const redo = await decideClaim({ text: clause });
@@ -3233,8 +5006,157 @@ async function runEngine(input2, opts = {}) {
       checks: [...redo.checks, { kind: "qualifiers", result: "pass", detail: `the answer clause states ${dropped.map((q) => `"${q.source_text}"`).join(", ")}, which the extracted claim lacked; decided on the clause` }]
     };
   };
-  const decisions = await pool(accepted, opts.concurrency ?? 6, async (claim) => answerClauseCheck(claim, await decideClaim(claim)));
-  const markers = parseCitations(answer, sources);
+  const sentenceDecisions = /* @__PURE__ */ new Map();
+  const answerSentenceCheck = async (claim, d) => {
+    if (d.verdict === "supported" || claim.answer_start === null || claim.answer_end === null || !sources.length) return d;
+    const sentence2 = R(() => sentenceAround(answer, claim.answer_start, claim.answer_end)).text.trim();
+    const lower = (t) => normalize(t).toLowerCase().replace(/[.!?]+$/, "").trim();
+    if (!sentence2 || lower(sentence2) === lower(claim.text)) return d;
+    if (!R(() => codeFacts(sentence2, sources)).whole) return d;
+    let p = sentenceDecisions.get(sentence2);
+    if (!p) {
+      p = decideClaim({ text: sentence2 });
+      sentenceDecisions.set(sentence2, p);
+    }
+    const redo = await p;
+    if (redo.verdict !== "supported") return d;
+    return {
+      ...redo,
+      rule_id: `R-ANSWER-SENTENCE-VERBATIM:${redo.rule_id}`,
+      checks: [...redo.checks, { kind: "span_match", result: "pass", detail: "the answer sentence this claim was taken from is a source sentence word for word; decided on the sentence" }]
+    };
+  };
+  const FRAGMENT_REASONS = /* @__PURE__ */ new Set(["no_supporting_span", "possible_paraphrase", "model_abstained", "qualifier_loss", "needs_review"]);
+  const fragmentSentenceCheck = async (claim, d) => {
+    if (d.verdict === "supported" || d.verdict === "contradicted" || !d.failure_reason || !FRAGMENT_REASONS.has(d.failure_reason)) return d;
+    if (claim.answer_start === null || claim.answer_end === null || !sources.length) return d;
+    const sentence2 = R(() => sentenceAround(answer, claim.answer_start, claim.answer_end)).text.trim();
+    const lower = (t) => normalize(t).toLowerCase().replace(/[.!?]+$/, "").trim();
+    if (!sentence2 || lower(sentence2) === lower(claim.text)) return d;
+    const trigger = R(() => {
+      if (coverage(contentStems(claim.text), contentStems(sentence2)) < 0.6) return false;
+      const dropped = d.failure_reason === "qualifier_loss" ? d.qualifiers.filter((q) => q.status === "dropped" && q.source_text) : [];
+      const statesDropped = dropped.length > 0 && dropped.every((q) => coverage(contentStems(q.source_text), contentStems(sentence2)) >= 0.5);
+      return statesDropped || closeCandidates(sentence2, sources, 1).length > 0;
+    });
+    if (!trigger) return d;
+    let p = sentenceDecisions.get(sentence2);
+    if (!p) {
+      p = decideClaim({ text: sentence2 }, { sentence: sentence2 });
+      sentenceDecisions.set(sentence2, p);
+    }
+    const redo = await p;
+    if (!confirmedSupport(redo)) return d;
+    const supported = supportText(redo);
+    if (R(() => coverage(contentStems(sentence2), contentStems(supported))) < 0.7) return d;
+    return {
+      ...redo,
+      rule_id: `R-ANSWER-SENTENCE:${redo.rule_id}`,
+      checks: [...redo.checks, { kind: "span_match", result: "pass", detail: "the extracted claim is a fragment of its answer sentence; the sentence was decided and code confirmed its support" }]
+    };
+  };
+  const droppedConditionCheck = (claim, d) => {
+    if (!sources.length) return d;
+    if (d.verdict === "contradicted" && d.spans.some((sp) => sp.role === "conflicts")) return d;
+    if (d.failure_reason === "qualifier_loss" && d.qualifiers.some((q) => q.status === "dropped" && !!q.source_text)) return d;
+    if (d.verdict === "unverifiable" && d.failure_reason !== "model_abstained" && d.failure_reason !== "possible_paraphrase" && d.failure_reason !== "needs_review" && d.failure_reason !== "not_adjudicated") return d;
+    const sentenceText = claim.answer_start !== null && claim.answer_end !== null ? R(() => sentenceAround(answer, claim.answer_start, claim.answer_end)).text.trim() : null;
+    const found = R(() => droppedConditionIn(claim.text, sources)) ?? (d.verdict !== "supported" && sentenceText && sentenceText !== claim.text.trim() ? R(() => droppedConditionIn(sentenceText, sources)) : null);
+    if (!found) return d;
+    if (claim.answer_start !== null && claim.answer_end !== null) {
+      const around = R(() => sentenceAround(answer, claim.answer_start, claim.answer_end));
+      const said = answer.slice(around.start, Math.min(answer.length, around.end + 250));
+      if (coverage(found.clauseStems, contentStems(said)) >= 0.5) return d;
+    }
+    if (d.verdict === "supported" && !d.spans.some((sp) => sp.role === "supports" && sp.source_id === found.source.id && sp.start < found.end && sp.end > found.start)) return d;
+    const mainStart = found.clauseStart > found.start + 2 ? found.start : found.clauseEnd;
+    const mainEnd = found.clauseStart > found.start + 2 ? found.clauseStart : found.end;
+    return {
+      ...d,
+      verdict: "unsupported",
+      failure_reason: "qualifier_loss",
+      rule_id: `R-DROPPED-CONDITION:${d.rule_id}`,
+      resolved_by: "code",
+      spans: [asSpan(found.source, mainStart, mainEnd, "supports"), asSpan(found.source, found.clauseStart, found.clauseEnd, "qualifies")].filter((sp) => sp.end > sp.start),
+      context: { source_id: found.source.id, start: found.start, end: found.end },
+      qualifiers: [...d.qualifiers.filter((q) => q.status !== "dropped"), { type: "condition", claim_text: null, source_text: found.clause, status: "dropped", material: true, note: "an exception or condition the source sentence carries and the claim leaves out", proposed_by: "code" }],
+      checks: [...d.checks, { kind: "qualifiers", result: "fail", detail: `dropped: ${found.clause}` }],
+      internal_score: Math.max(Math.min(d.internal_score, 0.9), 0.8)
+    };
+  };
+  const followingRestrictionCheck = (d) => {
+    if (d.verdict !== "supported" || !sources.length) return d;
+    const found = [];
+    for (const sp of d.spans.filter((x) => x.role === "supports")) {
+      const src = sources.find((x) => x.id === sp.source_id);
+      if (!src) continue;
+      const after = R(() => followingRestrictions(src.text, sp.end));
+      for (const r of after.restrictions) {
+        if (r.kind !== "restricts" || found.some((f) => f.source.id === src.id && f.start === r.start)) continue;
+        if (R(() => restatesRestriction(answer, r.text, after.supported))) continue;
+        found.push({ source: src, start: r.start, end: r.end, text: r.text });
+      }
+    }
+    if (!found.length) return d;
+    return {
+      ...d,
+      verdict: "unsupported",
+      failure_reason: "qualifier_loss",
+      rule_id: `R-FOLLOWING-RESTRICTION:${d.rule_id}`,
+      resolved_by: "code",
+      spans: [...d.spans.filter((x) => x.role === "supports").slice(0, 1), ...found.slice(0, 2).map((f) => asSpan(f.source, f.start, f.end, "qualifies"))],
+      qualifiers: [...d.qualifiers, ...found.map((f) => ({ type: "condition", claim_text: null, source_text: f.text, status: "dropped", material: true, note: "a restriction in the sentence after the supporting passage, which the answer does not state", proposed_by: "code" }))],
+      checks: [...d.checks, { kind: "qualifiers", result: "fail", detail: `dropped: the sentence after the supporting passage restricts it, and the answer does not say so (${found.map((f) => `"${f.text}"`).join("; ")})` }],
+      internal_score: Math.min(d.internal_score, 0.9)
+    };
+  };
+  const decisions = await pool(accepted, opts.concurrency ?? 6, async (claim) => {
+    const sentence2 = next && claim.answer_start !== null && claim.answer_end !== null ? R(() => sentenceAround(answer, claim.answer_start, claim.answer_end)).text.trim() : null;
+    const d = await answerClauseCheck(claim, await answerSentenceCheck(claim, await decideClaim(claim, { sentence: sentence2 })));
+    return droppedConditionCheck(claim, followingRestrictionCheck(await fragmentSentenceCheck(claim, d)));
+  });
+  decisions.forEach((_, i) => {
+    const r = R(() => exceptionCarried(i, decisions, sources));
+    if (r) decisions[i] = followingRestrictionCheck(r);
+  });
+  decisions.forEach((d, i) => {
+    if (d.verdict !== "contradicted" && d.verdict !== "unsupported") return;
+    if (d.spans.some((sp) => sp.role === "conflicts" || sp.role === "qualifies")) return;
+    if (d.qualifiers.some((q) => (q.status === "dropped" || q.status === "contradicted") && !!q.source_text)) return;
+    const w = R(() => codeFacts(accepted[i].text, sources)).whole;
+    if (!w || w.match !== "exact" && w.match !== "normalized") return;
+    decisions[i] = {
+      ...d,
+      verdict: "unverifiable",
+      failure_reason: "needs_review",
+      rule_id: `R-VERBATIM-NO-NAMED-CONFLICT:${d.rule_id}`,
+      spans: [asSpan(w.source, w.start, w.end, "supports", w.match, w.distance)],
+      checks: [
+        ...d.checks,
+        { kind: "span_match", result: "pass", detail: `the claim is in ${w.source.id} ${w.match === "exact" ? "word for word" : "(normalized)"}${w.leadIn ? ` after the lead-in "${w.leadIn}"` : ""}; it was found ${d.verdict}${d.failure_reason ? ` (${d.failure_reason})` : ""} without a quoted passage that conflicts with it, so it is left for review` }
+      ],
+      internal_score: Math.min(d.internal_score, 0.6)
+    };
+  });
+  const namedElsewhere = /* @__PURE__ */ new Set();
+  if (next) {
+    accepted.forEach((c, i) => {
+      const d = decisions[i];
+      if (d.verdict !== "supported") return;
+      const sentence2 = c.answer_start !== null && c.answer_end !== null ? R(() => sentenceAround(answer, c.answer_start, c.answer_end)).text : c.text;
+      const named2 = anchorsOf(c.text, sentence2);
+      if (!named2.reqs.length && !named2.sections.length) return;
+      const supports = d.spans.filter((sp) => sp.role === "supports");
+      if (!supports.length || supports.some((sp) => inAnchors(named2, sp.source_id, sp.start))) return;
+      const mentions = supports.some((sp) => {
+        const src = sources.find((x) => x.id === sp.source_id);
+        const line = src ? R(() => sentenceAround(src.text, sp.start, sp.end)).text : sp.quote;
+        return named2.reqs.some((r) => line.includes(r));
+      });
+      if (!mentions) namedElsewhere.add(i);
+    });
+  }
+  const markers = R(() => parseCitations(answer, sources));
   const claims = accepted.map((c, i) => {
     const d = decisions[i];
     if (d.failure_reason === "cost_ceiling") partialReasons.add("cost ceiling reached; some claims were not checked");
@@ -3242,7 +5164,7 @@ async function runEngine(input2, opts = {}) {
     if (d.failure_reason === "provider_error") partialReasons.add("a model provider failed; some claims were not checked");
     telemetry.resolved_by[d.resolved_by]++;
     telemetry.discarded_quotes += d.discarded_quotes;
-    const cited = citedFor(answer, markers, c.answer_start, c.answer_end);
+    const cited = R(() => citedFor(answer, markers, c.answer_start, c.answer_end));
     const supportIds = d.spans.filter((s) => s.role === "supports").map((s) => s.source_id);
     const cal = calibratedConfidence(opts.calibration ?? null, d.verdict, d.internal_score);
     return {
@@ -3257,9 +5179,9 @@ async function runEngine(input2, opts = {}) {
       resolved_by: d.resolved_by,
       calibrated_confidence: cal?.value ?? null,
       calibration_label: cal?.label ?? null,
-      citation: { cited, status: d.verdict === "supported" ? citationStatus(requireCitations, cited, supportIds) : requireCitations ? cited.length ? "mismatch" : "missing" : "not_required" },
+      citation: { cited, status: namedElsewhere.has(i) ? "mismatch" : d.verdict === "supported" ? citationStatus(requireCitations, cited, supportIds) : requireCitations ? cited.length ? "mismatch" : "missing" : "not_required" },
       provenance: {
-        spans: d.spans,
+        spans: d.spans.map((sp) => ({ ...sp, source_name: sourceName(sources, sp.source_id) })),
         context: d.context,
         qualifiers: d.qualifiers,
         checks: d.checks,
@@ -3272,13 +5194,19 @@ async function runEngine(input2, opts = {}) {
     };
   });
   const partial = partialReasons.size > 0;
-  const release = decideRelease({
+  const release = R(() => decideRelease({
     claims,
     partial,
     requireCitations,
     thresholds: input2.options?.thresholds,
     noSources: sources.length === 0 || sources.every((s) => !s.text.trim())
-  });
+  }));
+  if (namedElsewhere.size && (release.release_recommendation === "allow" || release.release_recommendation === "cite_required")) {
+    release.release_recommendation = "revise";
+    release.overall_status = "issues_found";
+    release.release_reasons = [...release.release_reasons.filter((r) => !/^every material claim is supported/.test(r)), `${namedElsewhere.size} claim(s) name a requirement or section other than the one their support comes from`];
+  }
+  for (const c of claims) if (c.material && c.failure_reason === "conflicting_sources") release.release_reasons.push(`claim ${c.index + 1}: ${conflictingSourcesLine(c, sources)}`);
   const costLines = mergeCost(costs);
   return {
     claims,
@@ -3298,7 +5226,7 @@ async function runEngine(input2, opts = {}) {
       core: CORE_VERSION,
       extraction_prompt: opts.promptVersions?.extraction ?? "none",
       adjudication_prompt: opts.promptVersions?.adjudication ?? "none",
-      rules: RULES_VERSION,
+      rules: next ? RULES_VERSION_NEXT : RULES_VERSION_PREVIOUS,
       calibration: opts.calibration?.validated ? opts.calibration.version : null
     },
     sources,
@@ -3306,9 +5234,58 @@ async function runEngine(input2, opts = {}) {
     telemetry
   };
 }
+function pointerOnly(d) {
+  if (d.verdict !== "unsupported" || d.failure_reason !== "qualifier_loss") return false;
+  if (d.qualifiers.some((q) => q.status === "contradicted" || q.status === "ambiguous" && q.material)) return false;
+  return !d.checks.some((c) => c.result === "fail" && c.kind !== "qualifiers");
+}
+function exceptionCarried(i, decisions, sources) {
+  const d = decisions[i];
+  if (!pointerOnly(d)) return null;
+  const support = d.spans.find((sp) => sp.role === "supports");
+  const src = support ? sources.find((x) => x.id === support.source_id) : void 0;
+  if (!support || !src) return null;
+  const dropped = d.qualifiers.filter((q) => q.status === "dropped");
+  if (!dropped.length) return null;
+  const notes = [];
+  for (const q of dropped) {
+    if (!q.source_text) return null;
+    const ctx = d.context && d.context.source_id === src.id ? d.context : null;
+    const inCtx = ctx ? src.text.slice(ctx.start, ctx.end).indexOf(q.source_text) : -1;
+    const at = ctx && inCtx >= 0 ? ctx.start + inCtx : src.text.indexOf(q.source_text);
+    if (at < 0) return null;
+    const labels = pointerLabels(src.text, at);
+    if (!labels) return null;
+    const ranges = labels.map((l) => paragraphRange(src.text, l)).filter((r) => r !== null);
+    if (!ranges.length) return null;
+    const states = (o) => o.spans.some((sp) => sp.role === "supports" && sp.source_id === src.id && ranges.some(([a, b]) => sp.start >= a && sp.end <= b));
+    const by = decisions.findIndex((o, j) => states(o) && (j === i || o.verdict === "supported" || pointerOnly(o)));
+    if (by < 0) return null;
+    notes.push(`"${q.source_text}" points to paragraph ${labels.map((l) => `(${l})`).join(", ")}, which ${by === i ? "this claim" : `claim ${by + 1}`} states`);
+  }
+  return {
+    ...d,
+    verdict: "supported",
+    failure_reason: null,
+    rule_id: `R-EXCEPTION-STATED:${d.rule_id}`,
+    qualifiers: d.qualifiers.map((q) => q.status === "dropped" ? { ...q, status: "preserved", note: "an exception that points to another paragraph, which the answer states" } : q),
+    checks: [...d.checks.filter((c) => !(c.kind === "qualifiers" && c.result === "fail")), { kind: "qualifiers", result: "pass", detail: notes.join("; ") }]
+  };
+}
 function finalizeWithoutStrong(d) {
   const out = { ...d, qualifiers: d.qualifiers.map((r) => ({ ...r })), internal_score: d.internal_score - 0.05 };
   delete out.escalate;
+  const unconfirmed = d.rule_id === "R-MODEL-SUPPORTED-PENDING" ? out.qualifiers.filter((r) => r.status === "ambiguous" && r.material && r.claim_text === null && r.source_text !== null && ["condition", "scope", "time_range", "date", "quantity"].includes(r.type)) : [];
+  if (unconfirmed.length) {
+    return {
+      ...out,
+      verdict: "unverifiable",
+      failure_reason: "needs_review",
+      rule_id: "R-CONDITION-UNCONFIRMED",
+      checks: [...out.checks, { kind: "qualifiers", result: "inconclusive", detail: `code could not confirm the claim keeps ${unconfirmed.map((r) => `"${r.source_text}"`).join(", ")}, and no stronger check ran` }],
+      internal_score: Math.min(out.internal_score, 0.55)
+    };
+  }
   if (d.rule_id === "R-MODEL-SUPPORTED-PENDING") {
     out.rule_id = "R-MODEL-SUPPORTED-FAST-CONFIRMED";
     for (const r of out.qualifiers) {
@@ -3776,8 +5753,8 @@ var LEDGER_VERSION = "1.0.0";
 var LEDGER_VERSION_PARITY = "1.1.0";
 var GATE_VERSION = "0.1.0";
 var FORMULA = "entry_hash = sha256(prev_hash_or_GENESIS | payload_hash | seq | run_id); payload_hash = sha256(JCS(payload))";
-function engineInfo() {
-  return { core_version: CORE_VERSION, rules_version: RULES_VERSION, policy_version: POLICY_VERSION, verify_schema: SCHEMA_VERSION };
+function engineInfo(rulesVersion = DEFAULT_RULES_VERSION) {
+  return { core_version: CORE_VERSION, rules_version: rulesVersion, policy_version: POLICY_VERSION, verify_schema: SCHEMA_VERSION };
 }
 function summarize(cases) {
   const claims = cases.flatMap((c) => c.claims);
@@ -3905,7 +5882,7 @@ function quoteSource(quote, preferred, sources) {
   for (const s of ordered) if (locateQuote(s.text, quote).ok) return s.id;
   return null;
 }
-function overlaps(a, b) {
+function overlaps2(a, b) {
   const inter = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
   return inter > 0 && inter >= 0.5 * Math.min(a[1] - a[0], b[1] - b[0]);
 }
@@ -3978,7 +5955,7 @@ async function evaluateAnswer(input2) {
     for (const pr of r.partial_reasons) partialReasons.add(pr);
   }
   for (const c of r.claims) {
-    if (c.answer_start !== null && c.answer_end !== null && covered.some((s) => overlaps(s, [c.answer_start, c.answer_end]))) continue;
+    if (c.answer_start !== null && c.answer_end !== null && covered.some((s) => overlaps2(s, [c.answer_start, c.answer_end]))) continue;
     claims.push(toGateClaim(c, { sources: input2.sources, materiality: c.material ? "medium" : "low", origin: "answer", require_citation: policy.require_citations, include_text: input2.include_text, index: index++ }));
   }
   return { claims, partial, partial_reasons: [...partialReasons], cost_cents: Math.round(cost * 1e4) / 1e4, model_calls: modelCalls, extraction: r.telemetry.extraction };
@@ -4788,7 +6765,7 @@ async function freshnessFor(answer, s) {
   ];
   return { source_id: s.id, version: s.version_before, newer_version: s.version_after, explanation: claimFreshness(asResult, sources).explanation };
 }
-var clip = (s, n = 240) => s === null ? null : s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
+var clip2 = (s, n = 240) => s === null ? null : s.length > n ? `${s.slice(0, n - 1)}\u2026` : s;
 async function assessPolicyChange(input2) {
   const byId = new Map(input2.changed.map((s) => [s.id, s]));
   const at = input2.captured_at;
@@ -4800,16 +6777,16 @@ async function assessPolicyChange(input2) {
     changeOf.set(s.id, c);
     parityRecords.push(sourceChangeRecord(c, { source_id: s.id, path: s.path, include_text: input2.record_text ?? input2.include_text }));
   }
-  const current = new Map(input2.current.map((s) => [s.id, s]));
+  const current2 = new Map(input2.current.map((s) => [s.id, s]));
   const results = [];
   for (const t of input2.tests) {
     const touched = t.source_ids.filter((id) => byId.has(id));
     if (!touched.length) continue;
     const changed = touched.map((id) => byId.get(id));
     const reasons = [];
-    const afterSources = t.source_ids.flatMap((id) => byId.has(id) ? byId.get(id).after === null ? [] : [{ id, text: byId.get(id).after }] : current.has(id) ? [current.get(id)] : []);
+    const afterSources = t.source_ids.flatMap((id) => byId.has(id) ? byId.get(id).after === null ? [] : [{ id, text: byId.get(id).after }] : current2.has(id) ? [current2.get(id)] : []);
     const beforeKnown = changed.every((s) => s.before !== null);
-    const beforeSources = beforeKnown ? t.source_ids.flatMap((id) => byId.has(id) ? [{ id, text: byId.get(id).before }] : current.has(id) ? [current.get(id)] : []) : null;
+    const beforeSources = beforeKnown ? t.source_ids.flatMap((id) => byId.has(id) ? [{ id, text: byId.get(id).before }] : current2.has(id) ? [current2.get(id)] : []) : null;
     const afterText = afterSources.map((s) => s.text).join("\n");
     let answer = t.answer ?? (t.expected.length ? t.expected.map((e) => /[.!?]$/.test(e.claim.trim()) ? e.claim.trim() : `${e.claim.trim()}.`).join(" ") : null);
     if (answer === null && beforeSources && t.required_conditions.length) {
@@ -4832,7 +6809,7 @@ async function assessPolicyChange(input2) {
         const h3 = relevant.find((x) => x.before && containsText(x.before, rc.text) && x.after);
         if (h3?.after) {
           const repl = conditionPhrases(h3.after).find((p) => p.class === rc.class && !containsText(h3.before, p.text));
-          now = repl?.text ?? clip(h3.after, 160);
+          now = repl?.text ?? clip2(h3.after, 160);
           if (repl) lostReplacements.add(normText(repl.text));
         }
       }
@@ -4940,7 +6917,7 @@ async function assessPolicyChange(input2) {
       answer_hash: answer === null ? null : sha256Hex(answer),
       ...cosmeticPass ? { cosmetic_source_change: true } : {},
       ...triage ? { triage } : {},
-      ...input2.include_text ? { diff: relevant.map((h3) => ({ source_id: h3.source_id, before: clip(h3.before), after: clip(h3.after) })) } : {}
+      ...input2.include_text ? { diff: relevant.map((h3) => ({ source_id: h3.source_id, before: clip2(h3.before), after: clip2(h3.after) })) } : {}
     });
   }
   const n = results.filter((r) => r.decision !== "pass").length;
@@ -7382,8 +9359,8 @@ var require_dumper = /* @__PURE__ */ __commonJSMin(((exports2, module2) => {
   }
   function blockHeader(string, indentPerLevel) {
     const indentIndicator = needIndentIndicator(string) ? String(indentPerLevel) : "";
-    const clip2 = string[string.length - 1] === "\n";
-    return indentIndicator + (clip2 && (string[string.length - 2] === "\n" || string === "\n") ? "+" : clip2 ? "" : "-") + "\n";
+    const clip3 = string[string.length - 1] === "\n";
+    return indentIndicator + (clip3 && (string[string.length - 2] === "\n" || string === "\n") ? "+" : clip3 ? "" : "-") + "\n";
   }
   function dropEndingNewline(string) {
     return string[string.length - 1] === "\n" ? string.slice(0, -1) : string;
@@ -8131,7 +10108,7 @@ function resolveSources(specs, root) {
 }
 
 // src/gate/run.ts
-var CACHE_VERSION = `gate-${GATE_VERSION}+rules-${RULES_VERSION}+policy-${POLICY_VERSION}`;
+var CACHE_VERSION = `gate-${GATE_VERSION}+rules-${DEFAULT_RULES_VERSION}+policy-${POLICY_VERSION}`;
 async function pool2(items, n, fn) {
   const out = new Array(items.length);
   let next = 0;

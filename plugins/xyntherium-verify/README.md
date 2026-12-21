@@ -7,7 +7,7 @@ A skill that tells Claude when to check an answer with `verify_answer` and when 
 /plugin install xyntherium-verify@verify-gate
 ```
 
-Claude Code asks for your Xyntherium API key once, when the plugin is enabled. It is stored in your OS credential store. Get a key at https://xyntherium.com/account/api-keys (free: 1,000 checks a month).
+Claude Code asks for your Xyntherium API key once, when the plugin is enabled. It is stored in your OS credential store. Get a key at https://xyntherium.com/account/api-keys (free: 100 checks a month).
 
 ## Measured behaviour
 

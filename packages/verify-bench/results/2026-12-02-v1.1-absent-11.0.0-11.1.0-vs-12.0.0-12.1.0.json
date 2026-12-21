@@ -1,0 +1,575 @@
+{
+ "version": "verify-bench-v1.1",
+ "run_at": "2026-12-02",
+ "before": {
+  "live": "11.0.0",
+  "next": "11.1.0"
+ },
+ "after": {
+  "live": "12.0.0",
+  "next": "12.1.0"
+ },
+ "note": "Rules 12.0.0 / 12.1.0: code confirms scope before any model-supported release, and the passage that states a claim's values answers an unquoted \"not in the sources\". Every item before and after on the same code base; no frozen set read.",
+ "dev:absent:live": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 1058,
+    "n": 1220,
+    "lo": 0.847,
+    "hi": 0.8851
+   },
+   "abstention": {
+    "k": 13,
+    "n": 1220,
+    "lo": 0.0062,
+    "hi": 0.0181
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 1059,
+    "n": 1220,
+    "lo": 0.8479,
+    "hi": 0.8859
+   },
+   "abstention": {
+    "k": 12,
+    "n": 1220,
+    "lo": 0.0056,
+    "hi": 0.0171
+   }
+  },
+  "changed": [
+   {
+    "item_id": "q9-f9-sup-verbatim",
+    "gold": "supported",
+    "before": {
+     "verdict": "unverifiable",
+     "release": "human_review"
+    },
+    "after": {
+     "verdict": "supported",
+     "release": "allow"
+    }
+   }
+  ]
+ },
+ "dev:absent:next": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 1057,
+    "n": 1220,
+    "lo": 0.8461,
+    "hi": 0.8843
+   },
+   "abstention": {
+    "k": 126,
+    "n": 1220,
+    "lo": 0.0874,
+    "hi": 0.1216
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 212,
+    "n": 304,
+    "lo": 0.6435,
+    "hi": 0.7463
+   },
+   "exact_accuracy": {
+    "k": 1058,
+    "n": 1220,
+    "lo": 0.847,
+    "hi": 0.8851
+   },
+   "abstention": {
+    "k": 125,
+    "n": 1220,
+    "lo": 0.0867,
+    "hi": 0.1207
+   }
+  },
+  "changed": [
+   {
+    "item_id": "q9-f9-sup-verbatim",
+    "gold": "supported",
+    "before": {
+     "verdict": "unverifiable",
+     "release": "human_review"
+    },
+    "after": {
+     "verdict": "supported",
+     "release": "allow"
+    }
+   }
+  ]
+ },
+ "dev:absent_near:live": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 1058,
+    "n": 1220,
+    "lo": 0.847,
+    "hi": 0.8851
+   },
+   "abstention": {
+    "k": 13,
+    "n": 1220,
+    "lo": 0.0062,
+    "hi": 0.0181
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 210,
+    "n": 304,
+    "lo": 0.6367,
+    "hi": 0.7401
+   },
+   "exact_accuracy": {
+    "k": 1058,
+    "n": 1220,
+    "lo": 0.847,
+    "hi": 0.8851
+   },
+   "abstention": {
+    "k": 13,
+    "n": 1220,
+    "lo": 0.0062,
+    "hi": 0.0181
+   }
+  },
+  "changed": []
+ },
+ "dev:absent_near:next": {
+  "before": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 1062,
+    "n": 1220,
+    "lo": 0.8505,
+    "hi": 0.8882
+   },
+   "abstention": {
+    "k": 114,
+    "n": 1220,
+    "lo": 0.0784,
+    "hi": 0.1111
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 1,
+    "n": 916,
+    "lo": 0.0002,
+    "hi": 0.0062
+   },
+   "unsupported_released": {
+    "k": 1,
+    "n": 454,
+    "lo": 0.0004,
+    "hi": 0.0124
+   },
+   "supported_recall": {
+    "k": 211,
+    "n": 304,
+    "lo": 0.6401,
+    "hi": 0.7432
+   },
+   "exact_accuracy": {
+    "k": 1062,
+    "n": 1220,
+    "lo": 0.8505,
+    "hi": 0.8882
+   },
+   "abstention": {
+    "k": 114,
+    "n": 1220,
+    "lo": 0.0784,
+    "hi": 0.1111
+   }
+  },
+  "changed": []
+ },
+ "heldout:absent:live": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 715,
+    "n": 820,
+    "lo": 0.8473,
+    "hi": 0.8931
+   },
+   "abstention": {
+    "k": 16,
+    "n": 820,
+    "lo": 0.012,
+    "hi": 0.0315
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 715,
+    "n": 820,
+    "lo": 0.8473,
+    "hi": 0.8931
+   },
+   "abstention": {
+    "k": 16,
+    "n": 820,
+    "lo": 0.012,
+    "hi": 0.0315
+   }
+  },
+  "changed": []
+ },
+ "heldout:absent:next": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 718,
+    "n": 820,
+    "lo": 0.8513,
+    "hi": 0.8965
+   },
+   "abstention": {
+    "k": 83,
+    "n": 820,
+    "lo": 0.0824,
+    "hi": 0.1238
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 718,
+    "n": 820,
+    "lo": 0.8513,
+    "hi": 0.8965
+   },
+   "abstention": {
+    "k": 83,
+    "n": 820,
+    "lo": 0.0824,
+    "hi": 0.1238
+   }
+  },
+  "changed": []
+ },
+ "heldout:absent_near:live": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 718,
+    "n": 820,
+    "lo": 0.8513,
+    "hi": 0.8965
+   },
+   "abstention": {
+    "k": 12,
+    "n": 820,
+    "lo": 0.0084,
+    "hi": 0.0254
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 718,
+    "n": 820,
+    "lo": 0.8513,
+    "hi": 0.8965
+   },
+   "abstention": {
+    "k": 12,
+    "n": 820,
+    "lo": 0.0084,
+    "hi": 0.0254
+   }
+  },
+  "changed": []
+ },
+ "heldout:absent_near:next": {
+  "before": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 722,
+    "n": 820,
+    "lo": 0.8565,
+    "hi": 0.9009
+   },
+   "abstention": {
+    "k": 74,
+    "n": 820,
+    "lo": 0.0725,
+    "hi": 0.1118
+   }
+  },
+  "after": {
+   "false_supported": {
+    "k": 2,
+    "n": 612,
+    "lo": 0.0009,
+    "hi": 0.0118
+   },
+   "unsupported_released": {
+    "k": 2,
+    "n": 308,
+    "lo": 0.0018,
+    "hi": 0.0234
+   },
+   "supported_recall": {
+    "k": 144,
+    "n": 208,
+    "lo": 0.6266,
+    "hi": 0.7511
+   },
+   "exact_accuracy": {
+    "k": 722,
+    "n": 820,
+    "lo": 0.8565,
+    "hi": 0.9009
+   },
+   "abstention": {
+    "k": 74,
+    "n": 820,
+    "lo": 0.0725,
+    "hi": 0.1118
+   }
+  },
+  "changed": []
+ }
+}
