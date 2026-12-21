@@ -100,15 +100,15 @@ describe('"select" is a hedge only before a plural noun (V03)', () => {
 });
 
 describe('an absence claim needs the absence in its evidence (V09)', () => {
-  const claim = 'VidCut does not export animated GIF files.';
+  const claim = 'Framewell does not export animated GIF files.';
   it('supported under an "Out of scope" heading', () => {
     const sources = hashSources([{ id: 'S', text: 'Out of scope:\n- Export to animated GIF files.\n- Live streaming.' }]);
     const d = next(() => decideWithModel(claim, sources, adj('supported', [{ source_id: 'S', quote: 'Export to animated GIF files.', role: 'supports' }]), 'fast'));
     expect(d.verdict).toBe('supported');
   });
   it('supported when the cited sentence states the absence', () => {
-    const sources = hashSources([{ id: 'S', text: 'VidCut does not export animated GIF files; use MP4 instead.' }]);
-    const d = next(() => decideWithModel(claim, sources, adj('supported', [{ source_id: 'S', quote: 'VidCut does not export animated GIF files', role: 'supports' }]), 'fast'));
+    const sources = hashSources([{ id: 'S', text: 'Framewell does not export animated GIF files; use MP4 instead.' }]);
+    const d = next(() => decideWithModel(claim, sources, adj('supported', [{ source_id: 'S', quote: 'Framewell does not export animated GIF files', role: 'supports' }]), 'fast'));
     expect(d.verdict).toBe('supported');
   });
   it('a person must look when the passage only mentions the thing', () => {
@@ -237,7 +237,7 @@ describe('the engine variant', () => {
   it('stamps the rules version that decided', async () => {
     const body = { question: 'q', answer: 'Refunds take 30 days.', sources: [{ id: 's', text: 'Refunds take 30 days.' }] };
     expect((await runEngine(body, {})).versions.rules).toBe('13.2.0');
-    expect((await runEngine(body, { variant: 'next' })).versions.rules).toBe('13.3.0');
+    expect((await runEngine(body, { variant: 'next' })).versions.rules).toBe('13.3.1');
   });
   it('leaves the profile at the released rules after a run', async () => {
     await runEngine({ question: 'q', answer: 'Loudness is -14 LUFS.', sources: [{ id: 's', text: 'Loudness is -14 LUFS.' }] }, { variant: 'next', adjudicate: silent, extract: extract('Loudness is -14 LUFS.') });

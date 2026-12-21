@@ -205,7 +205,7 @@ function clone(p) {
 var POLICY_VERSION = "0.2.0";
 
 // ../verify-core/src/rules-version.ts
-var RULES_VERSION = "13.3.0";
+var RULES_VERSION = "13.3.1";
 var RULES_VERSION_NEXT = RULES_VERSION;
 var RULES_VERSION_PREVIOUS = "13.2.0";
 

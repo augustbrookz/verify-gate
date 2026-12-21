@@ -1,7 +1,7 @@
 {
   "tracks": {
     "verification": {
-      "version": "13.3.0",
+      "version": "13.3.1",
       "files": {
         "packages/verify-core/src/normalize.ts": "86de7b9a92083342d383a83805842f6e0351476a0476910fd71ad0dd664b6994",
         "packages/verify-core/src/spans.ts": "c3744cbcecdedaca1bcb50f7046e61fd9e4a2af0f29dbdcc9c8f721baa0d7ad5",
@@ -14,10 +14,10 @@
         "packages/verify-core/src/retrieve.ts": "96e620b00175c02737d67dd0f366d1d553872ed58740d72371e22c60bf2d38c7",
         "packages/verify-core/src/claims.ts": "ac3d441f433bbe706c4a344136c9e55225d35f5a896165e30bb0fd1c75d30bff",
         "packages/verify-core/src/citations.ts": "a6b6dc7e1f66852d0583b8c82a201e02b9ca48389b359e1a0522aacae48de9f7",
-        "packages/verify-core/src/rules.ts": "49637129ec867b44d329001cd271bf585967cc695cc270ac34364215fd00cff4",
+        "packages/verify-core/src/rules.ts": "562a954ac852ea63289999ec9c4df12b8d48b1429b58dae4e2531deaa8feef70",
         "packages/verify-core/src/release.ts": "1b245bd26fb5a2cec5882594fe0127e8940e089c8562873f16e3e8412568c55b",
         "packages/verify-core/src/calibration.ts": "681e3d89db60086baba9a201c021f19d1fc2f3ef790bc01095725d8829adae16",
-        "packages/verify-core/src/engine.ts": "fad67e832e2495d0f6aa26ec9ce2f641172ff781881a69c09d7a9806452e23a5",
+        "packages/verify-core/src/engine.ts": "19e1bdf12904c88947197a9dd9ee073c39634bd5ee366b07e02d006616a32bda",
         "packages/verify-core/src/candidates.ts": "f98b8fd84ef3ad4547d2f76734023e79bd1b28cf1623cf8e73f568a5b3508e60",
         "packages/verify-core/src/locators.ts": "27a1e5448427998c79361ca26491a5ff0e86e9835ee5324f5f18228be5e2fe38",
         "packages/verify-core/src/profile.ts": "e6428cd533ff2033936ccdc5b50f3e23906a49ad47a883b3203004de33c0f43f",

@@ -1,5 +1,5 @@
 /**
- * Rules 10.0.0 / 10.1.0 (the owner's VidCut brief of 2026-12-02): long sources.
+ * Rules 10.0.0 / 10.1.0 (the owner's long-source brief of 2026-12-02): long sources.
  *
  *   V05  a statement word for word in a source is linked to its passage: after a lead-in that holds
  *        ("According to LR-0350, …"), past near twins elsewhere in the same document, and on word

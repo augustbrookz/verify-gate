@@ -118,7 +118,7 @@ export interface CodeFacts {
 }
 
 // ---------------------------------------------------------------------------
-// Lead-ins (10.0.0, the owner's VidCut brief of 2026-12-02, V05): an answer sentence that opens with
+// Lead-ins (10.0.0, the owner's long-source brief of 2026-12-02, V05): an answer sentence that opens with
 // an attribution and then states a source sentence word for word ("According to LR-0350, the
 // subtitle exporter shall …", "Per the SRS, …", "LR-0350: …", "The specification states that …")
 // is that source sentence. Before, code looked for the whole sentence, lead-in included, found
@@ -227,10 +227,10 @@ export interface ValueSupport {
 
 /**
  * The passage that states this claim's values word for word, when there is one (10.1.0, the owner's
- * brief of 2026-12-02 after Daniel Twum's V05 rerun).
+ * brief of 2026-12-02 after a design partner's V05 rerun).
  *
  * R-VERBATIM reads a claim that IS a source sentence. This reads a claim that STATES one: the answer
- * puts the value in its own sentence ("The default target is -14 LUFS.", "VidCut normalizes to -14
+ * puts the value in its own sentence ("The default target is -14 LUFS.", "The app normalizes to -14
  * LUFS by default."), so no sentence matches word for word, yet one passage carries every value the
  * claim states and nearly all of its content words. That is evidence a reader can check, and code can
  * check it too, so an unverified contradiction must not outrank it.
@@ -479,7 +479,7 @@ const TEMPORAL_WORD =
 const NON_QUALIFIER_STEMS = new Set(['available', 'to', 'eligible', 'apply', 'applies', 'only', 'for', 'in', 'on', 'with', 'who', 'that']);
 /**
  * A restriction stated as its own sentence, or as list items, straight after the sentence that
- * supports a claim (rules 6.1.0 / 6.2.0, Daniel Twum's review): "This applies only to plans
+ * supports a claim (rules 6.1.0 / 6.2.0, a design partner's review): "This applies only to plans
  * bought directly from us.", "Basic Economy fares are not eligible.", "Proof of enrollment is
  * required each year.", "- Final-sale items are excluded." A claim that repeats the supported
  * sentence and states none of it has dropped a condition, in every mode: extractQualifiers reads
@@ -817,7 +817,7 @@ function conflictReason(kind: 'number' | 'date' | 'negation' | 'modality'): Fail
  */
 /** A sentence that reads as a change of a value, not a statement of one. */
 // ---------------------------------------------------------------------------
-// Dropped conditions (10.0.0, the owner's VidCut brief of 2026-12-02, V07): an answer that restates
+// Dropped conditions (10.0.0, the owner's long-source brief of 2026-12-02, V07): an answer that restates
 // a requirement without its exception or condition ("…, unless the workspace is offline", "Except
 // for plugins, …", "…, provided that …", "… if the reviewer has not canceled it") is a dropped
 // condition, and the result names the clause. Before, when the answer was reworded, a model that
@@ -990,7 +990,7 @@ export function decideByCode(claimRaw: string, sources: HashedSource[], facts: C
     ...(facts.whole ? [facts.whole.source.id] : []),
     ...facts.templateSupports.map((t) => t.source.id),
   ]);
-  // Near twins (10.0.0, the VidCut brief's V05): a long specification repeats sentence patterns for
+  // Near twins (10.0.0, the long-source brief's V05): a long specification repeats sentence patterns for
   // different items ("Rationale: required by the data protection review of revision 18." under one
   // requirement, "… revision 12." under another). A claim that is one of those sentences word for
   // word is that sentence; the same pattern with another value in another part of the same document
@@ -1538,7 +1538,7 @@ export function decideWithModel(
     const conflicts = located.filter((l) => l.span.role === 'conflicts' || l.span.role === 'supports');
     /**
      * A contradiction decides nothing unless it has a passage of its own (10.1.0, the owner's brief of
-     * 2026-12-02 after Daniel Twum's V05 rerun). Where the claim's values are stated word for word in a
+     * 2026-12-02 after a design partner's V05 rerun). Where the claim's values are stated word for word in a
      * passage, that passage is checkable evidence; a contradiction that quotes nothing in the sources,
      * or quotes only the very passage that states the claim, cannot outrank it.
      *
@@ -1938,7 +1938,7 @@ function finishSupport(
     return { ...base('unsupported', 'unverified_contradiction', 'R-SUPPORT-POLARITY-CONFLICT', score), spans, context: first, qualifiers: rows, checks, discarded_quotes: discarded };
   }
 
-  // rules-next: a claim that something is absent ("VidCut does not export GIFs", "there is no
+  // rules-next: a claim that something is absent ("The app does not export GIFs", "there is no
   // offline mode") is supported only by a passage that says so: the cited sentence carries the
   // negation (or an exclusive "only"), or sits under a heading that scopes it ("Out of scope",
   // "Not supported", "Limitations"). A passage that merely mentions the thing does not show its

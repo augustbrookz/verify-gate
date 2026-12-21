@@ -1,5 +1,5 @@
 /**
- * Rules 11.0.0 / 11.1.0 (the owner's brief of 2026-12-02, after Daniel Twum's V05 rerun on rules
+ * Rules 11.0.0 / 11.1.0 (the owner's brief of 2026-12-02, after a design partner's V05 rerun on rules
  * 10.0.0): a contradiction that is itself unverified never outranks a value stated word for word.
  *
  * V05 as he reran it: the answer states a default value word for word from one requirement of a
