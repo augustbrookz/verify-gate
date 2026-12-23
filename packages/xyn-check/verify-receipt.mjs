@@ -1110,6 +1110,9 @@ export function checkActionChains(receipts) {
  * A REDACTED entry (payload null and redacted_at set: its content removed under retention) still verifies: its entry
  * hash covers its payload hash, never the payload itself, so the chain holds; its payload cannot be checked against
  * its hash, and it is reported as redacted, never as a pass of its content.
+ * A chain begins at entry 1. Entries that begin later still verify among themselves, and `first_seq` and
+ * `missing_before` say where they begin and how many earlier entries are not here: whether those exist, were removed
+ * or were left out of the file cannot be told from what was given.
  */
 export function checkChain(entries) {
   const problems = [];
@@ -1148,7 +1151,16 @@ export function checkChain(entries) {
     }
     prev = e;
   }
-  return { ok: problems.length === 0, checked: entries.length, redacted, known_defects: knownDefects, problems };
+  const first = entries[0]?.seq;
+  const firstSeq = (typeof first === 'number' || typeof first === 'string') && /^[1-9][0-9]{0,14}$/.test(String(first)) ? Number(first) : null;
+  return { ok: problems.length === 0, checked: entries.length, redacted, known_defects: knownDefects, first_seq: firstSeq, missing_before: firstSeq === null ? null : firstSeq - 1, problems };
+}
+
+/** The first line `chain` prints: the result, and, when the entries do not begin at entry 1, where they do begin. */
+export function chainLine(r) {
+  const result = r.ok ? 'VALID' : 'INVALID';
+  const start = r.missing_before > 0 ? `${result} from entry ${r.first_seq}; ${r.missing_before} earlier ${r.missing_before === 1 ? 'entry is' : 'entries are'} not present` : `${result} chain`;
+  return r.ok ? `${start}${r.missing_before > 0 ? '.' : ':'} ${r.checked} entries, ${r.redacted} redacted (content removed, hash kept)` : `${start}:\n  ${r.problems.join('\n  ')}`;
 }
 
 export function countersign(signed, privateKey, label) {
@@ -1284,7 +1296,7 @@ function main(argv) {
     }
     const r = checkChain(entries);
     if (args.includes('--json')) console.log(JSON.stringify(r));
-    else console.log(r.ok ? `VALID chain: ${r.checked} entries, ${r.redacted} redacted (content removed, hash kept)` : `INVALID chain:\n  ${r.problems.join('\n  ')}`);
+    else console.log(chainLine(r));
     return process.exit(r.ok ? 0 : 1);
   }
 
