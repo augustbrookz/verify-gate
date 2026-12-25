@@ -60,6 +60,13 @@
  * stop the run before anything is checked, with exit code 2. Since 2026-12-20: before that, a list item that was not
  * an object was passed over.
  *
+ * How a file is read (2026-12-23), the same here and in verify_receipt.py: UTF-8, a byte order mark allowed. A file that gives one
+ * name twice in one object is refused: this script would read the last one and another reader the first, so the file would say two
+ * things. So is JSON nested past 200. A number is its value, however it is written (1, 1.0 and 1e0 are one number). Signatures and
+ * keys are base64url or base64 and nothing else, times are ISO 8601 with a zone, and an Ed25519 key or signature that holds a point
+ * of small order, or a point written another way than its one way, is refused: under such a key one signature fits every receipt.
+ * No receipt we issued is read differently.
+ *
  * Exit code 0: at least one receipt was checked and everything given checks out. 1: something does not. 2: bad usage,
  * an input that could not be read as receipts, or nothing to check.
  */
@@ -174,16 +181,79 @@ const PKCS8 = Buffer.from('302e020100300506032b657004220420', 'hex');
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 
+/** A file is not what it says it is, or says two things. Its message is shown as it is. */
+class Unreadable extends Error {}
+
+/** A file's bytes as text: UTF-8, where a byte that is not is an error and never a replacement character. A byte order mark is dropped. */
+function textOf(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new Unreadable('not text (UTF-8)');
+  }
+}
+
+const MAX_DEPTH = 200;
+/**
+ * JSON, read the one way. JSON.parse keeps the last of two equal names and says nothing, and another reader keeps the first: a name
+ * given twice in one object is refused, and so is nesting past MAX_DEPTH. JSON.parse has checked the grammar by the time the text is
+ * walked, so the walk only has to find strings, brackets and colons.
+ */
+export function readJson(text) {
+  const value = JSON.parse(text);
+  const open = [];
+  let last = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const from = i;
+      for (i++; text[i] !== '"'; i++) if (text[i] === '\\') i++;
+      last = text.slice(from, i + 1);
+    } else if (c === '{' || c === '[') {
+      if (open.push(c === '{' ? new Set() : null) > MAX_DEPTH) throw new Unreadable(`nested more than ${MAX_DEPTH} deep`);
+    } else if (c === '}' || c === ']') open.pop();
+    else if (c === ':') {
+      const name = JSON.parse(last);
+      const names = open[open.length - 1];
+      if (names.has(name)) throw new Unreadable(`the name ${last.slice(0, 80)} is given twice in one object, so what it says depends on who reads it`);
+      names.add(name);
+    }
+  }
+  return value;
+}
+
+/** Base64url or base64, padded or not, and nothing else. Buffer.from passes over what it cannot read, so many texts would be one signature. */
+function fromBase64(s) {
+  const m = typeof s === 'string' ? /^([A-Za-z0-9+/_-]*)={0,2}$/.exec(s) : null;
+  if (!m || m[1].length % 4 === 1) throw new Error('not base64');
+  return Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+}
+
 function fromText(s) {
   const t = String(s).trim();
   if (/^[0-9a-f]{64}$/i.test(t)) return Buffer.from(t, 'hex');
-  return Buffer.from(t.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  return fromBase64(t);
+}
+
+/** An ISO 8601 time with a zone, as epoch milliseconds (a finer fraction is cut); null for anything else, a day that does not exist included. */
+function timeOf(s) {
+  const m = typeof s === 'string' ? /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?(?:Z|([+-])(\d\d):(\d\d))$/.exec(s) : null;
+  if (!m) return null;
+  const [year, month, day, hour, minute, second, , , zoneHour, zoneMinute] = m.slice(1).map((x) => Number(x ?? 0));
+  if (year < 1 || hour > 23 || minute > 59 || second > 59 || zoneHour > 23 || zoneMinute > 59) return null;
+  const at = new Date(0);
+  at.setUTCFullYear(year, month - 1, day);
+  if (at.getUTCMonth() !== month - 1 || at.getUTCDate() !== day) return null;
+  at.setUTCHours(hour, minute, second, Number((m[7] ?? '').padEnd(3, '0').slice(0, 3)));
+  return at.getTime() - (m[8] === '-' ? -1 : 1) * (zoneHour * 60 + zoneMinute) * 60_000;
 }
 
 /** The raw 32 bytes of a public key given as base64url, base64, hex or an SPKI PEM. */
 function publicRaw(key) {
   const pem = /-----BEGIN PUBLIC KEY-----([\s\S]+?)-----END PUBLIC KEY-----/.exec(String(key));
-  const raw = pem ? Buffer.from(pem[1].replace(/\s+/g, ''), 'base64').subarray(12) : fromText(key);
+  const der = pem ? fromBase64(pem[1].replace(/\s+/g, '')) : null;
+  if (der && !der.subarray(0, 12).equals(SPKI)) throw new Error('not an Ed25519 public key');
+  const raw = der ? der.subarray(12) : fromText(key);
   if (raw.length !== 32) throw new Error('an Ed25519 public key is 32 bytes');
   return raw;
 }
@@ -198,6 +268,12 @@ function privateSeed(key) {
 
 const keyIdOf = (raw) => sha256(raw).slice(0, 16);
 
+/** A string or a name as RFC 8785 writes it. Half of a surrogate pair has no UTF-8, so there are no bytes to sign. */
+function jcsText(v) {
+  if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(v)) throw new Error('a string holds a lone surrogate');
+  return JSON.stringify(v);
+}
+
 /** RFC 8785 canonical JSON. Receipts hold whole numbers only. */
 function jcs(v) {
   if (v === null) return 'null';
@@ -206,16 +282,13 @@ function jcs(v) {
     if (!Number.isSafeInteger(v)) throw new Error('a receipt never holds a number that is not a whole number');
     return String(v);
   }
-  if (typeof v === 'string') {
-    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(v)) throw new Error('a string holds a lone surrogate');
-    return JSON.stringify(v);
-  }
+  if (typeof v === 'string') return jcsText(v);
   if (Array.isArray(v)) return `[${v.map(jcs).join(',')}]`;
   if (typeof v === 'object') {
     return `{${Object.keys(v)
       .filter((k) => v[k] !== undefined)
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-      .map((k) => `${JSON.stringify(k)}:${jcs(v[k])}`)
+      .map((k) => `${jcsText(k)}:${jcs(v[k])}`)
       .join(',')}}`;
   }
   throw new Error(`cannot canonicalize a ${typeof v}`);
@@ -228,11 +301,17 @@ function jcs(v) {
  */
 export function recordsHash(records) {
   if (!Array.isArray(records)) throw new Error('records must be an array');
+  // What the service takes: it refuses these too, so such records have no records_hash to compare with.
+  for (const r of records) {
+    if (!r || typeof r.label !== 'string') throw new Error('a record needs a label, as text');
+    if (r.text === undefined && r.json === undefined) throw new Error('a record needs text or json');
+    if (r.timestamp !== undefined && typeof r.timestamp !== 'string') throw new Error('a timestamp is text');
+  }
   const canon = records.map((r) => ({
-    label: String(r.label).trim(),
+    label: r.label.trim(),
     ...(r.text !== undefined ? { text: r.text } : { json: r.json }),
     ...(r.source_url !== undefined ? { source_url: r.source_url } : {}),
-    ...(r.timestamp !== undefined ? { timestamp: String(r.timestamp).trim() } : {}),
+    ...(r.timestamp !== undefined ? { timestamp: r.timestamp.trim() } : {}),
   }));
   const any = (v) => {
     if (typeof v === 'number') {
@@ -240,7 +319,7 @@ export function recordsHash(records) {
       return JSON.stringify(v);
     }
     if (Array.isArray(v)) return `[${v.map(any).join(',')}]`;
-    if (v && typeof v === 'object') return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((k) => `${JSON.stringify(k)}:${any(v[k])}`).join(',')}}`;
+    if (v && typeof v === 'object') return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((k) => `${jcsText(k)}:${any(v[k])}`).join(',')}}`;
     return jcs(v);
   };
   return sha256(Buffer.from(any(canon), 'utf8'));
@@ -458,7 +537,7 @@ function nativeMldsa65Verify(publicKey, message, signature) {
 function pqSignatureValid(alg, message, value, publicKey) {
   let sig;
   try {
-    sig = Buffer.from(String(value).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    sig = fromBase64(value);
   } catch {
     return { ok: false, checks: 0 };
   }
@@ -469,11 +548,24 @@ function pqSignatureValid(alg, message, value, publicKey) {
   return { ok: mine && native, checks: 2, disagree: mine !== native };
 }
 
+/** The points of small order on Ed25519, as they are written, without the sign bit: orders 4, 1, 8, 8 and 2. */
+const SMALL_ORDER = ['0000000000000000000000000000000000000000000000000000000000000000', '0100000000000000000000000000000000000000000000000000000000000000', '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05', 'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a', 'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f'];
+/** Is this a point written its one way (y below 2^255 - 19), and not one of small order? Node 24 refuses such a key itself; 18, 20 and 22 do not. */
+export function soundPoint(raw) {
+  const y = Buffer.from(raw);
+  y[31] &= 0x7f;
+  return !SMALL_ORDER.includes(y.toString('hex')) && !(y[31] === 0x7f && y[0] >= 0xed && y.subarray(1, 31).every((b) => b === 0xff));
+}
+
+/** Ed25519 over these bytes (https://www.xyntherium.com/docs/receipts): S below the group order, and a sound key and R. */
+function ed25519Valid(raw, bytes, sig) {
+  if (raw.length !== 32 || sig.length !== 64 || !soundPoint(raw) || !soundPoint(sig.subarray(0, 32))) return false;
+  return edVerify(null, bytes, createPublicKey({ key: Buffer.concat([SPKI, raw]), format: 'der', type: 'spki' }), sig);
+}
+
 function signatureValid(message, signature, publicKey) {
   try {
-    const key = createPublicKey({ key: Buffer.concat([SPKI, publicRaw(publicKey)]), format: 'der', type: 'spki' });
-    const sig = Buffer.from(String(signature).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-    return sig.length === 64 && edVerify(null, Buffer.from(message, 'utf8'), key, sig);
+    return ed25519Valid(publicRaw(publicKey), Buffer.from(message, 'utf8'), fromBase64(signature));
   } catch {
     return false;
   }
@@ -505,7 +597,21 @@ const defectWords = (d) => ` (known defect, see erratum ${d.erratum}: ${d.cause}
 
 const LEDGER_V2 = { payload: 'xyntherium/ledger/payload/v2\n', entry: 'xyntherium/ledger/entry/v2\n' };
 
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+/** An entry's number: a whole number from 1 on, or one written as text, as an export may. Null for anything else. */
+const seqOf = (x) => ((Number.isSafeInteger(x) && x >= 1) || (typeof x === 'string' && /^[1-9][0-9]{0,14}$/.test(x)) ? Number(x) : null);
+/** What is not a ledger entry about these fields, or null. The entry's hash covers them as text, so what is not text or a number has none. */
+function notAnEntry(ledger, requestId) {
+  if (seqOf(ledger.seq) === null) return 'its number (seq) is not one';
+  if (typeof requestId !== 'string' || !requestId) return 'it has no request_id';
+  const before = ledger.prev_hash ?? null;
+  if (before !== null && before !== 'GENESIS' && !(typeof before === 'string' && /^[0-9a-f]{64}$/.test(before))) return 'its prev_hash is not a hash';
+  return null;
+}
+
 function hashesOf(what, requestId, ledger, payload) {
+  const wrong = notAnEntry(ledger, requestId);
+  if (wrong) return { payloadOk: false, entryOk: false, problems: [`${what}: not a ledger entry: ${wrong}`], known: null };
   const problems = [];
   const v = ledger.hash_v === undefined || ledger.hash_v === null || ledger.hash_v === 1 ? 1 : ledger.hash_v === 2 ? 2 : null;
   if (v === null) return { payloadOk: false, entryOk: false, problems: [`${what}: unknown hash version ${JSON.stringify(ledger.hash_v)}`], known: null };
@@ -525,7 +631,6 @@ function hashesOf(what, requestId, ledger, payload) {
 }
 
 // --- VERSION 2 (xyntherium.receipt/2): what the entry says beyond version 1, and whether it holds together. ---
-const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const text = (x) => typeof x === 'string' && x.length > 0;
 const hex = (x, n = 64) => typeof x === 'string' && x.length === n && /^[0-9a-f]+$/.test(x);
 const digest = (alg, b) => createHash(alg).update(b).digest();
@@ -739,7 +844,7 @@ function checkFacts(r, o = {}) {
         if (t.format !== 'rfc3161' || t.statement_hash !== hash.toString('hex')) throw new Error('it is for another checkpoint');
         const got = readToken(Buffer.from(String(t.token), 'base64'), hash);
         if (got.at !== t.at || got.serial !== t.serial || got.authority !== t.authority) throw new Error('it does not say what the checkpoint says it does');
-        const late = Date.parse(got.at) - Date.parse(String(p.as_of));
+        const late = Date.parse(got.at) - (timeOf(p.as_of) ?? NaN);
         if (!(late >= -300_000 && late <= 3_600_000)) throw new Error('its time is not the checkpoint’s');
         facts.push(`existed at ${got.at}, says ${got.authority}`);
       } catch (e) {
@@ -769,9 +874,13 @@ function answer(p, o, bad, facts) {
   }
   let ok = false;
   try {
-    const key = createPublicKey({ key: spki, format: 'der', type: 'spki' });
-    const kind = { [-7]: 'ec', [-8]: 'ed25519', [-257]: 'rsa' }[Number(k.alg)];
-    ok = key.asymmetricKeyType === kind && edVerify(k.alg === -8 ? null : 'sha256', Buffer.concat([ad, sha(cd)]), key, sig);
+    const statement = Buffer.concat([ad, sha(cd)]);
+    if (k.alg === -8) ok = spki.length === 44 && spki.subarray(0, 12).equals(SPKI) && ed25519Valid(spki.subarray(12), statement, sig);
+    else {
+      const key = createPublicKey({ key: spki, format: 'der', type: 'spki' });
+      const kind = { [-7]: 'ec', [-257]: 'rsa' }[Number(k.alg)];
+      ok = key.asymmetricKeyType === kind && edVerify('sha256', statement, key, sig);
+    }
   } catch {
     ok = false;
   }
@@ -792,7 +901,7 @@ function answer(p, o, bad, facts) {
   const words = jcs({ v: 2, kind: approval ? 'xyn.gate.approval' : 'xyn.gate.refusal', account: o.account, decision_id: p.decision_id, action_hash: p.action_hash, screen_hash: p.screen_hash, ...(approval ? { expires_at: p.expires_at } : {}) });
   let signed = false;
   try {
-    signed = edVerify(null, Buffer.from(words, 'utf8'), createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: String(p.approver_public_key) }, format: 'jwk' }), un64(p.signature));
+    signed = ed25519Valid(browser, Buffer.from(words, 'utf8'), un64(p.signature));
   } catch {
     signed = false;
   }
@@ -811,7 +920,7 @@ export function checkReceipt(signed, trusted, opts = {}) {
   const problems = [];
   const r = signed?.receipt;
   const sig = signed?.signature;
-  if (!r || !sig || (r.schema !== SCHEMA && r.schema !== SCHEMA_V2 && r.schema !== SCHEMA_V3)) return { ok: false, receipt_id: r?.receipt_id ?? null, known_defect: null, facts: [], problems: ['not a xyntherium.receipt file'] };
+  if (!isObj(r) || !isObj(sig) || (r.schema !== SCHEMA && r.schema !== SCHEMA_V2 && r.schema !== SCHEMA_V3)) return { ok: false, receipt_id: r?.receipt_id ?? null, known_defect: null, facts: [], problems: ['not a xyntherium.receipt file'] };
   let keyId = null;
   try {
     keyId = keyIdOf(publicRaw(sig.public_key));
@@ -824,6 +933,16 @@ export function checkReceipt(signed, trusted, opts = {}) {
   } catch (e) {
     problems.push(`receipt: ${e.message}`);
   }
+  // A list of objects, or nothing at all (absent or null). Anything else is a problem, and is read as nothing.
+  const listOf = (x, what) => {
+    if (x === undefined || x === null) return [];
+    if (Array.isArray(x) && x.every(isObj)) return x;
+    problems.push(`${what} is not a list of objects`);
+    return [];
+  };
+  const signatures = listOf(signed.signatures, 'signatures');
+  const countersigned = listOf(signed.countersignatures, 'countersignatures');
+  const later = listOf(r.related, 'related');
   // What the receipt says signed it, from INSIDE the signed bytes. A receipt that says nothing is
   // read as Ed25519 under the key its signature names.
   const statesItsKey = !!r.signed_with && typeof r.signed_with.alg === 'string' && typeof r.signed_with.key_id === 'string';
@@ -863,7 +982,7 @@ export function checkReceipt(signed, trusted, opts = {}) {
     const k = pqKeys.find((x) => x.key_id === id && x.alg === a);
     if (!k) return null;
     try {
-      const raw = Buffer.from(String(k.public_key).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+      const raw = fromBase64(k.public_key);
       return keyIdOf(raw) === k.key_id ? { key: k, raw } : null;
     } catch {
       return null;
@@ -888,7 +1007,7 @@ export function checkReceipt(signed, trusted, opts = {}) {
   const also = [];
   const accounted = new Set();
   for (const c of claimed) {
-    const entry = (signed.signatures ?? []).find((x) => !!x && x.alg === c.alg && x.key_id === c.key_id);
+    const entry = signatures.find((x) => x.alg === c.alg && x.key_id === c.key_id);
     if (entry) accounted.add(entry);
     let state;
     if (!pqAllowed.includes(c.alg)) {
@@ -916,11 +1035,13 @@ export function checkReceipt(signed, trusted, opts = {}) {
   }
   problems.push(...signingDayProblems(r, signers));
   // A record made after hybrid signing began must be hybrid. Before it, Ed25519 alone is what there was.
-  if (signature === 'valid' && claimed.length === 0 && listed?.hybrid_from && Date.parse(r.issued_at) >= Date.parse(listed.hybrid_from))
+  // One that does not say when it was made, in a time that can be read, is not taken to be from before.
+  const madeAt = timeOf(r.issued_at);
+  if (signature === 'valid' && claimed.length === 0 && listed?.hybrid_from && !(madeAt !== null && madeAt < Date.parse(listed.hybrid_from)))
     problems.push(`records made from ${listed.hybrid_from} on are signed with ML-DSA as well as Ed25519, and this one, made ${r.issued_at}, carries Ed25519 alone`);
   // Any further signature appended over the same bytes.
   const notUnderstood = [];
-  for (const extra of signed.signatures ?? []) {
+  for (const extra of signatures) {
     if (accounted.has(extra)) continue;
     // Only the first signature itself is skipped; one reusing its value under another key is checked.
     if (extra.value === sig.value && extra.alg === sig.alg && extra.key_id === sig.key_id && extra.public_key === sig.public_key) continue;
@@ -943,25 +1064,28 @@ export function checkReceipt(signed, trusted, opts = {}) {
     }
     if (!ok) problems.push(`the additional ${extra.alg} signature by ${extra.key_id} does not match the receipt`);
   }
-  const main = hashesOf('receipt', r.request_id, r.ledger ?? {}, r.payload);
+  const ledger = isObj(r.ledger) ? r.ledger : {};
+  const main = hashesOf('receipt', r.request_id, ledger, r.payload);
   problems.push(...main.problems);
   const defects = main.known ? [main.known] : [];
-  (r.related ?? []).forEach((x, i) => {
-    const h = hashesOf(`related[${i}]`, x.request_id, x.ledger ?? {}, x.payload);
+  later.forEach((x, i) => {
+    const itsLedger = isObj(x.ledger) ? x.ledger : {};
+    const h = hashesOf(`related[${i}]`, x.request_id, itsLedger, x.payload);
     problems.push(...h.problems);
     if (h.known) defects.push(h.known);
-    if (!(Number(x.ledger?.seq) > Number(r.ledger?.seq))) problems.push(`related[${i}]: it is not after the result in the chain`);
+    if (!(seqOf(itsLedger.seq) > (seqOf(ledger.seq) ?? NaN))) problems.push(`related[${i}]: it is not after the result in the chain`);
   });
   // The binding: inside the signed payload, so it can't be changed without breaking the signature.
-  const payload = r.payload && typeof r.payload === 'object' ? r.payload : {};
+  const payload = isObj(r.payload) ? r.payload : {};
   const referenceId = typeof payload.reference_id === 'string' ? payload.reference_id : null;
   const expiresAt = typeof payload.expires_at === 'string' ? payload.expires_at : null;
   const at = opts.at ?? Date.now();
-  const expired = expiresAt !== null && !(Date.parse(expiresAt) > at);
+  const until = timeOf(expiresAt);
+  const expired = expiresAt !== null && !(until !== null && until > at);
   if (expired) problems.push(`expired: expires_at is ${expiresAt}, and the time checked is ${new Date(at).toISOString()}`);
   if (opts.referenceId != null && referenceId !== opts.referenceId) problems.push(`reference_id is ${referenceId === null ? 'not set' : JSON.stringify(referenceId)}, not ${JSON.stringify(opts.referenceId)}`);
   if (opts.expectVerdict != null && r.verdict !== opts.expectVerdict) problems.push(`the verdict is ${JSON.stringify(r.verdict ?? null)}, not ${JSON.stringify(opts.expectVerdict)}`);
-  const countersignatures = (signed.countersignatures ?? []).map((c) => {
+  const countersignatures = countersigned.map((c) => {
     let ok = false;
     try {
       ok = keyIdOf(publicRaw(c.public_key)) === c.key_id && signatureValid(jcs({ receipt: r, signature: sig }), c.value, c.public_key);
@@ -981,8 +1105,8 @@ export function checkReceipt(signed, trusted, opts = {}) {
     verdict: r.verdict ?? null,
     issued_at: r.issued_at,
     engine: r.engine ?? null,
-    chain: r.ledger?.chain ?? null,
-    seq: r.ledger?.seq ?? null,
+    chain: ledger.chain ?? null,
+    seq: ledger.seq ?? null,
     signature,
     key_id: keyId,
     alg,
@@ -1002,7 +1126,7 @@ export function checkReceipt(signed, trusted, opts = {}) {
     })(),
     payload_hash_matches: main.payloadOk,
     entry_hash_matches: main.entryOk,
-    related: (r.related ?? []).length,
+    related: later.length,
     countersignatures,
     reference_id: referenceId,
     expires_at: expiresAt,
@@ -1021,11 +1145,12 @@ export function checkLinks(receipts) {
   const byChain = new Map();
   for (const s of receipts) {
     const r = s?.receipt;
-    if (!r?.ledger) continue;
+    if (!isObj(r?.ledger)) continue;
     const chain = r.ledger.chain ?? '(chain not recorded)';
     const entries = byChain.get(chain) ?? new Map();
-    for (const e of [{ ledger: r.ledger }, ...(r.related ?? [])]) entries.set(Number(e.ledger.seq), e.ledger);
-    byChain.set(chain, entries);
+    // What has no number has no place here, and has failed its own check already.
+    for (const e of [r, ...(Array.isArray(r.related) ? r.related : [])]) if (isObj(e?.ledger) && seqOf(e.ledger.seq) !== null) entries.set(seqOf(e.ledger.seq), e.ledger);
+    if (entries.size) byChain.set(chain, entries);
   }
   const out = [];
   for (const [chain, entries] of byChain) {
@@ -1074,7 +1199,7 @@ export function checkActionChains(receipts) {
     const links = a.payload.chain ?? null;
     if (!links) problems.push('the authorized receipt names no chain (it predates chaining)');
     else {
-      for (const k of ['approval', 'gate_decision']) if (links[k] && !byHash.has(links[k])) problems.push(`the ${k.replace('_', ' ')} receipt it rests on was not given (${links[k].slice(0, 12)}…)`);
+      for (const k of ['approval', 'gate_decision']) if (links[k] && !byHash.has(links[k])) problems.push(`the ${k.replace('_', ' ')} receipt it rests on was not given (${String(links[k]).slice(0, 12)}…)`);
     }
     const next = new Map();
     for (const r of rs) {
@@ -1120,13 +1245,21 @@ export function checkChain(entries) {
   let knownDefects = 0;
   let prev = null;
   for (const e of entries) {
-    const what = `seq ${e?.seq}`;
+    const what = `seq ${String(e?.seq)}`;
     const v = e?.hash_v === undefined || e?.hash_v === null || e?.hash_v === 1 ? 1 : e?.hash_v === 2 ? 2 : null;
     if (!e || typeof e !== 'object' || v === null || typeof e.payload_hash !== 'string' || typeof e.entry_hash !== 'string') {
       problems.push(`${what}: not a ledger entry (or an unknown hash version)`);
       prev = e;
       continue;
     }
+    const wrong = notAnEntry(e, e.request_id);
+    if (wrong) {
+      problems.push(`${what}: not a ledger entry: ${wrong}`);
+      prev = e;
+      continue;
+    }
+    // Nothing comes before entry 1. An entry that says otherwise is not the first of its chain, and its number is wrong.
+    if (seqOf(e.seq) === 1 && (e.prev_hash ?? 'GENESIS') !== 'GENESIS') problems.push(`${what}: it is entry 1, and it names an entry before it`);
     const isRedacted = e.payload === null && typeof e.redacted_at === 'string';
     if (isRedacted) redacted++;
     else {
@@ -1146,13 +1279,12 @@ export function checkChain(entries) {
     }
     if (sha256(`${v === 2 ? LEDGER_V2.entry : ''}${e.prev_hash ?? 'GENESIS'}|${e.payload_hash}|${e.seq}|${e.request_id}`) !== e.entry_hash) problems.push(`${what}: entry_hash does not follow from prev_hash, payload_hash, seq and request_id`);
     if (prev && typeof prev === 'object') {
-      if (Number(e.seq) !== Number(prev.seq) + 1) problems.push(`${what}: gap after seq ${prev.seq}`);
-      if (e.prev_hash !== prev.entry_hash) problems.push(`${what}: prev_hash does not link to seq ${prev.seq}`);
+      if (seqOf(e.seq) !== (seqOf(prev.seq) ?? NaN) + 1) problems.push(`${what}: gap after seq ${String(prev.seq)}`);
+      if (e.prev_hash !== prev.entry_hash) problems.push(`${what}: prev_hash does not link to seq ${String(prev.seq)}`);
     }
     prev = e;
   }
-  const first = entries[0]?.seq;
-  const firstSeq = (typeof first === 'number' || typeof first === 'string') && /^[1-9][0-9]{0,14}$/.test(String(first)) ? Number(first) : null;
+  const firstSeq = seqOf(entries[0]?.seq);
   return { ok: problems.length === 0, checked: entries.length, redacted, known_defects: knownDefects, first_seq: firstSeq, missing_before: firstSeq === null ? null : firstSeq - 1, problems };
 }
 
@@ -1188,19 +1320,20 @@ export function receiptsCounted(text) {
   };
   let receipts;
   try {
-    receipts = pick(JSON.parse(text));
-  } catch {
+    receipts = pick(readJson(text));
+  } catch (e) {
+    if (e instanceof Unreadable) throw e;
     skipped = 0;
     receipts = text
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean)
-      .flatMap((l) => pick(JSON.parse(l)));
+      .flatMap((l) => pick(readJson(l)));
   }
   return { receipts, skipped };
 }
 
-const readProblem = (e) => (e && e.code === 'ENOENT' ? 'no such file' : e && (e.code === 'EACCES' || e.code === 'EPERM') ? 'could not be read (permission denied)' : `could not be read (${(e && e.code) || 'error'})`);
+const readProblem = (e) => (e instanceof Unreadable ? e.message : e && e.code === 'ENOENT' ? 'no such file' : e && (e.code === 'EACCES' || e.code === 'EPERM') ? 'could not be read (permission denied)' : `could not be read (${(e && e.code) || 'error'})`);
 
 /**
  * Every file the arguments name: a file, or every file in a folder and its subfolders, links followed, in name order.
@@ -1248,15 +1381,15 @@ function readJsonOrExit(file, what) {
   let text;
   try {
     if (statSync(file).isDirectory()) throw Object.assign(new Error('folder'), { code: 'EISDIR' });
-    text = readFileSync(file, 'utf8');
+    text = textOf(readFileSync(file));
   } catch (e) {
     console.error(`${file}: ${e.code === 'EISDIR' ? `a folder; give the ${what} file itself` : readProblem(e)}. Nothing was checked.`);
     process.exit(2);
   }
   try {
-    return JSON.parse(text);
-  } catch {
-    console.error(`${file}: not JSON. Nothing was checked.`);
+    return readJson(text);
+  } catch (e) {
+    console.error(`${file}: ${e instanceof Unreadable ? e.message : 'not JSON'}. Nothing was checked.`);
     process.exit(2);
   }
 }
@@ -1302,8 +1435,13 @@ function main(argv) {
 
   if (cmd === 'records-hash') {
     if (!args[1]) usage(2);
-    const v = JSON.parse(readFileSync(args[1], 'utf8'));
-    return console.log(recordsHash(Array.isArray(v) ? v : v.records));
+    const v = readJsonOrExit(args[1], 'request');
+    try {
+      return console.log(recordsHash(Array.isArray(v) ? v : v?.records));
+    } catch (e) {
+      console.error(`${args[1]}: ${e.message}. Nothing was hashed.`);
+      return process.exit(2);
+    }
   }
 
   if (cmd === 'keygen') {
@@ -1329,15 +1467,15 @@ function main(argv) {
     const keysFile = flag('--keys');
     const file = args[1];
     if (!file || !out) usage(2);
-    const [signed] = receiptsIn(readFileSync(file, 'utf8'));
-    const raw = (v) => Buffer.from(String(v).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    const [signed] = receiptsIn(textOf(readFileSync(file)));
+    const raw = fromBase64;
     const pem = (der) => `-----BEGIN PUBLIC KEY-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END PUBLIC KEY-----\n`;
     const wrote = [];
     const put = (name, data) => (writeFileSync(`${out}/${name}`, data), wrote.push(name));
     put('receipt.jcs', Buffer.from(jcs(signed.receipt), 'utf8'));
     put('ed25519.sig', raw(signed.signature.value));
     put('ed25519.pem', pem(Buffer.concat([SPKI, publicRaw(signed.signature.public_key)])));
-    const pqKeys = keysFile ? keyLists(JSON.parse(readFileSync(keysFile, 'utf8'))).pq_keys : TRUSTED_PQ_KEYS;
+    const pqKeys = keysFile ? keyLists(readJsonOrExit(keysFile, 'keys')).pq_keys : TRUSTED_PQ_KEYS;
     for (const c of signed.receipt.signed_with?.also ?? []) {
       if (c.alg !== 'ML-DSA-65') continue;
       const entry = (signed.signatures ?? []).find((x) => x.alg === c.alg && x.key_id === c.key_id);
@@ -1355,7 +1493,7 @@ function main(argv) {
     const out = flag('--out');
     const file = args[1];
     if (!file || !keyFile) usage(2);
-    const [signed] = receiptsIn(readFileSync(file, 'utf8'));
+    const [signed] = receiptsIn(textOf(readFileSync(file)));
     const check = checkReceipt(signed, TRUSTED_KEYS.map((k) => publicRaw(k.public_key)), { published: TRUSTED_KEYS, pqKeys: TRUSTED_PQ_KEYS });
     if (check.signature === 'invalid' || !check.payload_hash_matches || !check.entry_hash_matches) {
       console.error(`Not countersigned: this receipt does not check out (${check.problems.join('; ')}).`);
@@ -1412,7 +1550,7 @@ function main(argv) {
   for (const f of files) {
     let text;
     try {
-      text = readFileSync(f, 'utf8');
+      text = textOf(readFileSync(f));
     } catch (e) {
       unread.push(`${f}: ${readProblem(e)}`);
       continue;
@@ -1420,8 +1558,8 @@ function main(argv) {
     let got;
     try {
       got = receiptsCounted(text);
-    } catch {
-      unread.push(`${f}: not a receipt file (not JSON)`);
+    } catch (e) {
+      unread.push(`${f}: not a receipt file (${e instanceof Unreadable ? e.message : 'not JSON'})`);
       continue;
     }
     if (got.skipped) unread.push(`${f}: ${got.skipped} item${got.skipped === 1 ? ' is' : 's are'} not a receipt`);
