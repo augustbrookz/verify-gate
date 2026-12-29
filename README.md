@@ -9,6 +9,8 @@ This repository holds the open parts of [Xyntherium Verify](https://xyntherium.c
 
 > Verdicts describe whether the supplied passages support each claim, not whether a claim is true in the world. Evidence support for supplied sources only; not a compliance certification or legal assessment.
 
+> **Notice, December 29, 2026.** If you copied `examples/payout-guard`, replace it. The earlier version could say "not sent" of a payment that may have been made, and "sent" of one that the rail refused. What was wrong and what to do: [examples/payout-guard](examples/payout-guard/README.md).
+
 ## One example
 
 ![A support answer drafted by claude-haiku-5-5 (left) and the same answer through verify_answer (right), which names the final-sale exception the answer left out](assets/launch-side-by-side.png)
