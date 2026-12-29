@@ -53,7 +53,11 @@ export interface GuardOptions {
 
 export type GuardResult =
   | { proceed: true; payment_id: string; rail_idempotency_key: string; decision_id: string }
-  /** `retry`: the same call may be made again (nothing was spent). Otherwise ask the gate for a new decision. */
+  /**
+   * `retry`: the same call may be made again (nothing was spent). Otherwise nothing is sent on the strength of this answer. That is not
+   * "nothing was sent": already_used and expired say nothing of what an earlier call with the token did. Look at your own records and the
+   * rail's before you ask the gate for a new decision.
+   */
   | { proceed: false; reason: string; detail: string; retry: boolean };
 
 export async function guardPayout(token: unknown, payout: PayoutDetails, o: GuardOptions): Promise<GuardResult> {
